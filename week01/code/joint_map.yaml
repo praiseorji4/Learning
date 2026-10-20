@@ -1,0 +1,26 @@
+# LeRobot reading -> URDF joint angle, plus the physical measurement setup for FK validation.
+#
+#   q_urdf [rad] = sign * radians(reading_deg) + radians(offset_deg)
+#
+# reading_deg comes from SO101Follower(use_degrees=True).get_observation()["<joint>.pos"].
+# LeRobot calibration puts 0 deg at the middle of each joint's range; so101_new_calib.urdf is built
+# to match that, so the starting guess is sign=+1, offset=0. VERIFY each joint (exercise E5 in README):
+# move one joint at a time and check the sign against the URDF axis / your frame drawing.
+joints:
+  shoulder_pan:  {sign: 1, offset_deg: 0.0}
+  shoulder_lift: {sign: 1, offset_deg: 0.0}
+  elbow_flex:    {sign: 1, offset_deg: 0.0}
+  wrist_flex:    {sign: 1, offset_deg: 0.0}
+  wrist_roll:    {sign: 1, offset_deg: 0.0}
+
+# Measurement frame M: where your ruler/grid coordinates live, expressed in URDF base_link.
+# Default: origin directly below the shoulder_pan axis at base_link height (z=0 of base_link is the
+# bottom of the base plate - check against your mount), x along the arm at pan=0, z up.
+measure_frame:
+  xyz_m: [0.0388353, 0.0, 0.0]
+  yaw_deg: 0.0
+
+# The physical point you place on grid marks, expressed in gripper_frame_link [m].
+# gripper_frame_link sits between the jaws; if you touch with the fixed-jaw tip instead, measure that
+# offset once (calipers) and put it here.
+tool_point_m: [0.0, 0.0, 0.0]

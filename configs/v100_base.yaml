@@ -1,0 +1,38 @@
+# Shared defaults for every training job on the Tesla V100 32GB (sm_70), reached over SSH via the
+# AfriLink SDK ("opentoken-a100" backend - the name says A100, the card is a V100: always check).
+# Per-week configs override fields here; run `python -m manip.v100.preflight <dir>` before launching.
+
+hardware:
+  gpu: tesla-v100-32gb
+  compute_capability: "7.0"
+  gpu_mem_gb: 32
+
+precision:
+  amp: true
+  dtype: float16          # V100 has no native bfloat16 - fp16 autocast only
+  grad_scaler: true       # fp16 needs dynamic loss scaling (torch.amp.GradScaler)
+  master_weights: float32 # keep optimizer state / weights in fp32
+
+attention:
+  implementation: sdpa    # torch SDPA -> mem-efficient kernel on sm_70; FlashAttention 2 needs sm_80+
+  fallback: eager         # if a model's SDPA path misbehaves in fp16
+
+compile: false            # torch.compile on sm_70 is slow to warm up and rarely worth it here
+tf32: false               # no TF32 units on Volta
+
+memory:
+  gradient_checkpointing: false  # turn on before shrinking batch for VLM backbones
+  max_batch_hint: 64             # starting point for ~100M-param policies (ACT); halve on OOM
+
+dataloader:
+  num_workers: 8
+  pin_memory: true
+  persistent_workers: true
+
+checkpointing:
+  every_n_steps: 5000
+  keep_last: 3            # the remote disk is shared; do not hoard checkpoints
+
+logging:
+  wandb: false
+  log_every_n_steps: 100

@@ -1,0 +1,27 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+
+# Large / licensed reference material (kept locally, not in git)
+references/**/*.pdf
+references/**/*.zip
+*.zip
+
+# Raw robot data, datasets, training outputs
+**/results/raw/
+**/results/dryrun/
+datasets/
+checkpoints/
+outputs/
+wandb/
+*.ckpt
+*.safetensors
+*.pt
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/

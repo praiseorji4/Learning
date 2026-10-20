@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "manip"
+version = "0.1.0"
+description = "Shared code for the 12-week manipulation -> robot-learning programme (SO-101 kinematics, eval harness, V100 preflight)"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "matplotlib>=3.8",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+# Real SO-101 access (week01 record_poses.py onward). Install on the machine wired to the arm.
+robot = ["lerobot[feetech]>=0.6,<0.7"]
+# Training on the V100. Install a CUDA build of torch that supports sm_70 (see README "V100 rules").
+train = ["torch>=2.3", "lerobot>=0.6,<0.7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+# Shared-code tests only. Weekly exercise tests are run explicitly: `pytest week01`.
+testpaths = ["tests"]
