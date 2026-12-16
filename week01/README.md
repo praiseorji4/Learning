@@ -1,6 +1,6 @@
 # Week 1 — Spatial transforms, DH, forward kinematics (SO-101)
 
-**Dates:** Tue 2026-10-20 → Mon 2026-10-26
+**Dates:** Tue 2026-10-27 → Mon 2026-11-02
 **Artifact (required):** `results/fk_validation.csv`, `results/fk_error.png` and `results/summary.md`, comparing *your* DH FK with tool positions measured on the real SO-101 follower over **≥ 10 poses**, reported as mean / max error in mm.
 
 ## Objectives
@@ -25,6 +25,8 @@ By the end of the week you can:
 | Optional: *Modern Robotics* ch. 3–4 | [hades.mech.northwestern.edu/…/Modern_Robotics](https://hades.mech.northwestern.edu/index.php/Modern_Robotics) | product-of-exponentials view, which you'll meet again in Week 2 |
 
 ## Plan for the week
+> **New: CS223A lessons.** Before the exercises, work through the 8 picture-first lessons in Study Studio (sidebar → **CS223A Lessons**): lessons 1–7 before E1–E3, lesson 8 before E4b. See [`lessons/README.md`](lessons/README.md) and the day-by-day table in [`GUIDE.md`](../GUIDE.md#5-week-1-day-by-day).
+
 | Day | Work |
 |---|---|
 | Tue–Wed | L1–L3 and handout 2; do HW1. Then E1. |
@@ -64,6 +66,7 @@ pytest week01/code/test_w01_fk.py -q           # implement code/fk.py; add >=3 H
    ```bash
    python week01/code/validate_fk.py --fit-frame
    ```
+   **Or use the app:** *Robot → Pose recorder* in Study Studio covers steps 3–4. It captures the averaged readings, shows the predicted point straight away, writes the same `poses.csv`, and runs the same validation.
    Before touching the arm, check the pipeline: `record_poses.py --dry-run` then `validate_fk.py --dry-run --use-reference --fit-frame`.
 
 **How to read the result.** The STS3215 encoders give about 0.09°/count, which is about 0.6 mm of tool motion at 0.4 m reach. Ruler reading adds about 1 mm. So expect a few mm.

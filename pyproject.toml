@@ -15,15 +15,32 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "httpx>=0.27"]
 # Real SO-101 access (week01 record_poses.py onward). Install on the machine wired to the arm.
 robot = ["lerobot[feetech]>=0.6,<0.7"]
+# Robotics Study Studio (local web app): `pip install -e ".[studio]"`, then `python -m studio`.
+studio = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "watchfiles>=0.24",
+    "pypdf>=5.0",
+    "pyserial>=3.5",
+    "python-multipart>=0.0.9",
+    "pillow>=10.0",
+]
+# ManimGL (3Blue1Brown's manim) is not listed here: `studio setup manim` installs it from a pinned
+# clone in third_party/manim (its PyPI release is out of date).
 # Training on the V100. Install a CUDA build of torch that supports sm_70 (see README "V100 rules").
 train = ["torch>=2.3", "lerobot>=0.6,<0.7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+studio = ["tutor/*.md"]
+
 [tool.pytest.ini_options]
 # Shared-code tests only. Weekly exercise tests are run explicitly: `pytest week01`.
 testpaths = ["tests"]
+markers = ["manim: builds ManimGL objects (needs `studio setup manim`; skipped when manimlib is missing)"]
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]

@@ -1,6 +1,6 @@
 # Week 8 — ACT vs SmolVLA: a proper comparison
 
-**Dates:** Tue 2026-12-08 → Mon 2026-12-14
+**Dates:** Tue 2026-12-15 → Mon 2026-12-21
 **Artifact (required):** a comparison report (`results/comparison.md`) and a figure (`results/comparison.png`). It must state:
 - the success difference (SmolVLA − ACT) with its **paired bootstrap CI** and **Newcombe CI**;
 - Cohen's h;

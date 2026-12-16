@@ -1,0 +1,13 @@
+# ManimGL settings for this repo. ManimGL reads custom_config.yml from the folder it runs in;
+# .\manimgl and Study Studio always run it from the repo root. Anything not set here comes from
+# third_party/manim/manimlib/default_config.yml.
+directories:
+  # LaTeX working files and default output (when no --video_dir is given) go under media/manim/
+  # (gitignored). Lesson renders go next to the lesson instead: <lesson folder>/media/<file>/<Scene>.mp4
+  base: "media/manim"
+  # Keep this False: with it on, ManimGL needs a `removed_mirror_prefix` setting and crashes without one.
+  mirror_module_path: False
+embed:
+  # In an IPython embed (-e LINE, only in a real terminal), pick up edits to imported files
+  autoreload: True
+# The camera keeps 3Blue1Brown's look: dark grey background (#333333), 30 fps.

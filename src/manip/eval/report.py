@@ -37,28 +37,21 @@ def _group(rows: list[dict], metric: str) -> dict[tuple[str, str, str], dict[int
     return g
 
 
-def summary_table(rows: list[dict], metric: str = "success", conf: float = 0.95) -> str:
-    g = _group(rows, metric)
-    out = [
-        f"| policy | task | env | n | k | {metric} rate | {int(conf * 100)}% Wilson CI |",
-        "|---|---|---|---:|---:|---:|---|",
-    ]
-    for (policy, task, env), trials in sorted(g.items()):
+def summary_rows(rows: list[dict], metric: str = "success", conf: float = 0.95) -> list[dict]:
+    """One dict per (policy, task, env): n, k, rate, Wilson CI. Sorted by key."""
+    out = []
+    for (policy, task, env), trials in sorted(_group(rows, metric).items()):
         n, k = len(trials), sum(trials.values())
         lo, hi = wilson_ci(k, n, conf)
-        out.append(f"| {policy} | {task} | {env} | {n} | {k} | {k / n:.2f} | [{lo:.2f}, {hi:.2f}] |")
-    return "\n".join(out)
+        out.append({"policy": policy, "task": task, "env": env, "n": n, "k": k, "rate": k / n, "lo": lo, "hi": hi})
+    return out
 
 
-def compare_table(rows: list[dict], a: str, b: str, metric: str = "success", conf: float = 0.95, seed: int = 0) -> str:
+def compare_rows(rows: list[dict], a: str, b: str, metric: str = "success", conf: float = 0.95, seed: int = 0) -> list[dict]:
+    """One dict per (task, env) that has trials for both policies A and B."""
     g = _group(rows, metric)
     pairs = sorted({(t, e) for (p, t, e) in g if p == a} & {(t, e) for (p, t, e) in g if p == b})
-    if not pairs:
-        return f"No (task, env) with trials for both {a!r} and {b!r}."
-    out = [
-        f"| task | env | design | {a} | {b} | diff ({a}-{b}) | Newcombe CI (unpaired) | bootstrap CI | Cohen's h | p |",
-        "|---|---|---|---:|---:|---:|---|---|---|---:|",
-    ]
+    out = []
     for task, env in pairs:
         ta, tb = g[(a, task, env)], g[(b, task, env)]
         paired = set(ta) == set(tb)
@@ -69,10 +62,38 @@ def compare_table(rows: list[dict], a: str, b: str, metric: str = "success", con
         d, nlo, nhi = newcombe_diff_ci(ka, na, kb, nb, conf)
         _, blo, bhi = bootstrap_diff_ci(xa, xb, conf=conf, seed=seed, paired=paired)
         h = cohens_h(ka / na, kb / nb)
-        p = mcnemar_exact_p(xa, xb) if paired else fisher_exact_p(ka, na, kb, nb)
+        out.append({
+            "task": task, "env": env, "paired": paired, "test": "McNemar" if paired else "Fisher",
+            "a": a, "b": b, "ka": ka, "na": na, "kb": kb, "nb": nb, "diff": d,
+            "newcombe": [nlo, nhi], "bootstrap": [blo, bhi], "h": h, "h_label": describe_h(h),
+            "p": mcnemar_exact_p(xa, xb) if paired else fisher_exact_p(ka, na, kb, nb),
+        })
+    return out
+
+
+def summary_table(rows: list[dict], metric: str = "success", conf: float = 0.95) -> str:
+    out = [
+        f"| policy | task | env | n | k | {metric} rate | {int(conf * 100)}% Wilson CI |",
+        "|---|---|---|---:|---:|---:|---|",
+    ]
+    for r in summary_rows(rows, metric, conf):
+        out.append(f"| {r['policy']} | {r['task']} | {r['env']} | {r['n']} | {r['k']} | {r['rate']:.2f} | [{r['lo']:.2f}, {r['hi']:.2f}] |")
+    return "\n".join(out)
+
+
+def compare_table(rows: list[dict], a: str, b: str, metric: str = "success", conf: float = 0.95, seed: int = 0) -> str:
+    cmp = compare_rows(rows, a, b, metric, conf, seed)
+    if not cmp:
+        return f"No (task, env) with trials for both {a!r} and {b!r}."
+    out = [
+        f"| task | env | design | {a} | {b} | diff ({a}-{b}) | Newcombe CI (unpaired) | bootstrap CI | Cohen's h | p |",
+        "|---|---|---|---:|---:|---:|---|---|---|---:|",
+    ]
+    for r in cmp:
+        (nlo, nhi), (blo, bhi) = r["newcombe"], r["bootstrap"]
         out.append(
-            f"| {task} | {env} | {'paired/McNemar' if paired else 'indep/Fisher'} | {ka}/{na} | {kb}/{nb} | "
-            f"{d:+.2f} | [{nlo:+.2f}, {nhi:+.2f}] | [{blo:+.2f}, {bhi:+.2f}] | {h:+.2f} ({describe_h(h)}) | {p:.3f} |"
+            f"| {r['task']} | {r['env']} | {'paired/McNemar' if r['paired'] else 'indep/Fisher'} | {r['ka']}/{r['na']} | {r['kb']}/{r['nb']} | "
+            f"{r['diff']:+.2f} | [{nlo:+.2f}, {nhi:+.2f}] | [{blo:+.2f}, {bhi:+.2f}] | {r['h']:+.2f} ({r['h_label']}) | {r['p']:.3f} |"
         )
     return "\n".join(out)
 

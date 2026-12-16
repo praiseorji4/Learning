@@ -1,6 +1,6 @@
 # Week 6 — Vision-language models and zero-shot grounding
 
-**Dates:** Tue 2026-11-24 → Mon 2026-11-30
+**Dates:** Tue 2026-12-01 → Mon 2026-12-07
 **Artifact (required):** zero-shot grounding accuracy on **your own arm camera**. Use ≥ 100 labelled frames from the Week 4 setup. Compare ≥ 2 models (e.g. OWLv2 vs PaliGemma 2 detect, plus SigLIP crop re-ranking) and report the accuracy with a Wilson CI per model (`results/grounding.csv`, `results/summary.md`, plus a grid of example detections).
 
 ## Objectives

@@ -1,6 +1,6 @@
 # Week 3 — Trajectories, joint- and operational-space control (dynamics skimmed)
 
-**Dates:** Tue 2026-11-03 → Mon 2026-11-09
+**Dates:** Tue 2026-11-10 → Mon 2026-11-16
 **Artifact (required):** trajectory following on the real SO-101. Produce `results/tracking.png`, which plots commanded vs measured joint and Cartesian paths, and `results/summary.md`, which gives the RMS and max tracking error for three trajectories: joint-space quintic, Cartesian straight line, and a Cartesian circle.
 
 ## Reality check about the hardware

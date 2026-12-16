@@ -1,0 +1,107 @@
+# Machine-readable manifest for Robotics Study Studio. README.md is the human version.
+week: 1
+title: Spatial transforms, DH, forward kinematics
+start: 2026-10-27
+end: 2026-11-02
+artifact:
+  description: Your DH forward kinematics validated against tool positions measured on the real SO-101 (>= 10 poses), mean / max error in mm.
+  files: [results/fk_validation.csv, results/fk_error.png, results/summary.md]
+  tests: [week01/code/test_w01_transforms.py, week01/code/test_w01_fk.py]
+objectives:
+  - Compose and invert rigid transforms; convert URDF rpy to a rotation matrix without looking it up.
+  - Assign Craig modified-DH frames to a real arm with non-ideal CAD axes (offsets, a 0.18 mm lateral offset, a 2.8° wrist twist).
+  - Derive base-to-tool FK symbolically, implement it, and match the URDF reference to 0.1 mm / 1 mrad.
+  - Validate FK on the physical arm and separate fixture error (grid placement) from model error (offsets, signs, lengths).
+materials:
+  - {kind: book, book: craig, ref: "2", title: "Spatial descriptions and transformations", note: "Core reading: §2.1–2.7, then §2.8 on orientation representations. Each lesson's checklist points at its section; watch the section video first (Reader → Sections → clapperboard)."}
+  - {kind: book, book: craig, ref: "3.4", title: "Convention for affixing frames to links", note: "The modified-DH rules you use for the SO-101."}
+  - {kind: book, book: craig, ref: "3.5", title: "Manipulator kinematics", note: "Link transforms and concatenation."}
+  - {kind: book, book: mr, ref: "3.2", title: "Rotations and angular velocities", note: "Optional: the same ideas in exponential coordinates."}
+  - {kind: book, book: mr, ref: "4.1", title: "Product of exponentials formula", note: "Optional: Week 2's Jacobian is easier in this view."}
+  - {kind: book, book: mr, ref: "C", title: "Denavit–Hartenberg parameters", note: "Compare MR's DH treatment with Craig's."}
+  - {kind: doc, book: cs223a-h2, title: "Handout 2 — Kinematics 1"}
+  - {kind: doc, book: cs223a-h3, title: "Handout 3 — Kinematics 2"}
+  - {kind: lecture, n: 1, title: "Lecture 1 — Course overview"}
+  - {kind: lecture, n: 2, title: "Lecture 2 — Spatial descriptions"}
+  - {kind: lecture, n: 3, title: "Lecture 3 — Transformations, representations"}
+  - {kind: lecture, n: 4, title: "Lecture 4 — Manipulator kinematics (DH)"}
+  - {kind: lecture, n: 5, title: "Lecture 5 — Forward kinematics examples"}
+  - {kind: homework, book: cs223a-hw1, title: "Homework 1 (Lecture 3)"}
+  - {kind: homework, book: cs223a-hw2, title: "Homework 2 (Lectures 4–5)"}
+  - {kind: link, url: "https://github.com/TheRobotStudio/SO-ARM100/blob/a758567c3978dfeefe282ede0500085a48fe8f78/Simulation/SO101/so101_new_calib.urdf", title: "SO-101 URDF (pinned upstream)"}
+  - {kind: link, url: "https://huggingface.co/docs/lerobot/so101", title: "LeRobot SO-101 guide (calibration)"}
+exercises:
+  - id: L
+    title: CS223A lessons 1–8 (one pass per topic)
+    summary: Frames, rotations, the dot product, mapping between frames, degrees of freedom, composition, 4×4 transforms, and planar FK. Do lessons 1–7 before E1–E3, and lesson 8 before E4b.
+    steps:
+      - Open Lessons in the sidebar (CS223A tab) and open the next lesson.
+      - Work down its checklist first: pre-quiz, section video, Craig section, lecture minutes. Mark each with a one-line takeaway.
+      - Predict before every run; read every line of the code the tutor writes.
+      - From lesson 2 the visuals are ManimGL animations; open them live or render them in the lesson (run `studio setup manim` once first).
+      - Mark each lesson done after its two check questions.
+    files: [lessons/progress.md]
+    where: lessons
+  - id: E1
+    title: Transforms on paper
+    summary: Derive the modified-DH link matrix, URDF rpy → R, and the inverse of a homogeneous transform by hand.
+    steps:
+      - Multiply Rx(α)·Dx(a)·Rz(θ)·Dz(d) symbolically.
+      - Write R = Rz(yaw)·Ry(pitch)·Rx(roll) and check it on rpy = (π/2, 0, π/2).
+      - Show that T⁻¹ = [[Rᵀ, −Rᵀp], [0, 1]].
+    files: [notes/03_fk_derivation.md]
+  - id: E2
+    title: Frame assignment
+    summary: Assign Craig modified-DH frames to the SO-101 and answer the four questions in the template.
+    steps:
+      - Sketch the arm side-on and top-down at q = 0.
+      - Draw each joint axis with z_i along the URDF axis direction.
+      - Classify consecutive axis pairs; place origins and x_i on common normals.
+      - Answer questions 1–4 and photograph the sketch.
+    files: [notes/01_frames.md]
+  - id: E3
+    title: DH table
+    summary: Fill the DH table with expressions in URDF numbers, plus the two fixed transforms and the planar 3R formula.
+    steps:
+      - Fill α, a, d, θ offset for joints 1–5 as exact expressions (hypot, atan2).
+      - Write T_BASE_DH0 and T_DH5_TOOL.
+      - Write the planar formula for joints 2–4 and check reach at q = 0.
+    files: [notes/02_dh_table.md]
+  - id: E4a
+    title: Code the transforms
+    summary: Implement rotx/roty/rotz, rpy_to_R, homog, inv_homog and dh_modified until the tests pass.
+    steps:
+      - Implement each function in code/transforms.py.
+      - Run the transform tests until green.
+    files: [code/transforms.py]
+    tests: [week01/code/test_w01_transforms.py]
+  - id: E4b
+    title: Code the forward kinematics
+    summary: Fill DH_TABLE and the fixed transforms in code/fk.py; match the URDF reference to 0.1 mm / 1 mrad; add ≥ 3 hand-computed cases.
+    steps:
+      - Copy your DH table into DH_TABLE.
+      - Implement fk_frames and fk.
+      - Add three hand-computed (q, position) cases to HAND_CASES.
+      - Use the Robot page overlay to see your frames against the reference.
+    files: [code/fk.py, code/test_w01_fk.py]
+    tests: [week01/code/test_w01_fk.py]
+    where: robot
+  - id: E5
+    title: Joint map on the real arm
+    summary: Verify sign and offset of each LeRobot joint reading against the URDF convention.
+    steps:
+      - Connect and calibrate the follower.
+      - Move one joint at a time by about +30° and compare the sign with your frame drawing.
+      - Fix code/joint_map.yaml and note why.
+    files: [code/joint_map.yaml]
+    where: robot
+  - id: E6
+    title: Measure and validate (artifact)
+    summary: Record ≥ 10 well-spread poses with the pose recorder and run the FK validation.
+    steps:
+      - Tape the mm grid with its origin under the pan axis (frame M).
+      - Choose a repeatable tool point.
+      - Capture ≥ 10 poses (near/far, left/right, low/high, wrist flexed).
+      - Validate with the frame fit and read the error budget.
+    files: [results/summary.md]
+    where: robot

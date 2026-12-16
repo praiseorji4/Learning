@@ -1,6 +1,6 @@
 # Week 10 — World-action models: reproduce SmolWAM on LIBERO (V100)
 
-**Dates:** Tue 2026-12-22 → Mon 2026-12-28
+**Dates:** Tue 2026-12-29 → Mon 2027-01-04
 **Artifact (required):** SmolWAM closed-loop LIBERO success **per suite** (Spatial / Object / Goal / Long, 10 tasks × 10 trials each, the paper's protocol) on the V100, with Wilson CIs and a comparison against the reported numbers. Save `results/libero.csv`, `results/summary.md` and `results/run.md`.
 
 ## What SmolWAM is (from the model card, 2026-10)

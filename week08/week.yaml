@@ -1,0 +1,29 @@
+week: 8
+title: "ACT vs SmolVLA: a proper comparison"
+start: 2026-12-15
+end: 2026-12-21
+artifact:
+  description: Comparison report with the paired bootstrap and Newcombe CIs of the difference, Cohen's h, exact McNemar p, and one robustness condition.
+  files: [results/comparison.md, results/comparison.png]
+  tests: []
+objectives:
+  - Run a paired evaluation design and report it honestly.
+  - Add one pre-registered robustness probe applied identically to both policies.
+  - Explain the outcome in terms of each architecture.
+materials:
+  - {kind: link, url: "https://arxiv.org/abs/2304.13705", title: "ACT paper — ablations"}
+  - {kind: link, url: "https://arxiv.org/abs/2506.01844", title: "SmolVLA paper — ablations"}
+exercises:
+  - id: E1
+    title: Pre-registration
+    summary: Fix the perturbation, n, success criterion and analysis before running.
+    files: [notes/prereg.md]
+  - id: E2
+    title: Robustness runs
+    summary: 20 trials × 2 policies under the perturbation.
+    where: eval
+  - id: E3
+    title: Report (artifact)
+    summary: Summary + compare tables, figure with Wilson CIs, five sentences of interpretation.
+    files: [results/comparison.md, results/comparison.png]
+    where: eval

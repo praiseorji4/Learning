@@ -30,9 +30,11 @@ def _check(q):
 
 
 def test_table_and_fixed_transforms_filled():
-    assert len(DH_TABLE) == 5 and all(len(r) == 4 for r in DH_TABLE)
-    for T in (T_BASE_DH0, T_DH5_TOOL):
-        assert T is not None and np.shape(T) == (4, 4)
+    assert len(DH_TABLE) == 5, f"DH_TABLE has {len(DH_TABLE)} rows; it needs 5 (fill it from notes/02_dh_table.md)"
+    assert all(len(r) == 4 for r in DH_TABLE), "each DH_TABLE row is (alpha, a, d, theta_offset)"
+    for name, T in (("T_BASE_DH0", T_BASE_DH0), ("T_DH5_TOOL", T_DH5_TOOL)):
+        assert T is not None, f"{name} is still None (TODO)"
+        assert np.shape(T) == (4, 4), f"{name} must be a 4x4 matrix"
         R = np.asarray(T)[:3, :3]
         assert np.allclose(R.T @ R, np.eye(3), atol=1e-5), "fixed transforms must be rigid"
 

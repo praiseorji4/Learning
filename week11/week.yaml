@@ -1,0 +1,27 @@
+week: 11
+title: World-action model on the real SO-101
+start: 2027-01-05
+end: 2027-01-11
+artifact:
+  description: A world-action model closed-loop on pick_place_cube; success over the 20 fixed positions with a Wilson CI and paired comparisons against ACT and SmolVLA.
+  files: [results/trials.csv, results/summary.md]
+  tests: []
+objectives:
+  - Get a WAM working closed-loop on hardware under the fixed protocol.
+  - Quantify what the world-model component buys (ablation).
+  - Keep the evaluation identical to Weeks 5, 7 and 8.
+materials:
+  - {kind: link, url: "https://github.com/iitimii/SmolWAM", title: "SmolWAM code"}
+  - {kind: link, url: "https://huggingface.co/docs/lerobot/smolvla", title: "SmolVLA docs (path 3)"}
+exercises:
+  - id: E1
+    title: Data conversion
+    summary: Convert the Week 4 dataset to the chosen model's format; round-trip within 2 mm.
+  - id: E2
+    title: Train and deploy
+    summary: Record steps, precision, wall-clock, memory and latency.
+    files: [results/run.md]
+  - id: E3
+    title: Evaluate (artifact)
+    summary: 20 trials and paired comparisons.
+    where: eval

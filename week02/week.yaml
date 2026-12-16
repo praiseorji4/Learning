@@ -1,0 +1,51 @@
+week: 2
+title: Jacobians, singularities, inverse kinematics
+start: 2026-11-03
+end: 2026-11-09
+artifact:
+  description: Cartesian reaching on the real SO-101 — success over 20 fixed targets (≤ 5 mm) with a Wilson 95% CI.
+  files: [results/trials.csv, results/summary.md, results/manipulability.png]
+  tests: []
+objectives:
+  - Build the geometric Jacobian from your Week 1 fk_frames and check it against finite differences.
+  - Explain what a 5-DOF arm can reach; choose and justify a 5-D task space.
+  - Find and interpret singularities; map manipulability over the workspace.
+  - Implement damped-least-squares IK with joint limits; measure it in simulation and on hardware.
+materials:
+  - {kind: book, book: craig, ref: "5", title: "Jacobians: velocities and static forces", note: "§5.5–5.8 are the core."}
+  - {kind: book, book: craig, ref: "5.8", title: "Singularities"}
+  - {kind: book, book: craig, ref: "4", title: "Inverse manipulator kinematics", note: "Analytic IK and solvability; skim §4.5–4.7."}
+  - {kind: book, book: mr, ref: "5.1", title: "Manipulator Jacobian"}
+  - {kind: book, book: mr, ref: "5.3", title: "Singularity analysis"}
+  - {kind: book, book: mr, ref: "5.4", title: "Manipulability"}
+  - {kind: book, book: mr, ref: "6.2", title: "Numerical inverse kinematics", note: "Newton–Raphson and damped least squares."}
+  - {kind: doc, book: cs223a-h4, title: "Handout 4 — Jacobian"}
+  - {kind: lecture, n: 5, title: "Lecture 5"}
+  - {kind: lecture, n: 6, title: "Lecture 6 — Jacobian"}
+  - {kind: lecture, n: 7, title: "Lecture 7 — Jacobian (explicit form)"}
+  - {kind: lecture, n: 8, title: "Lecture 8 — Singularities"}
+  - {kind: lecture, n: 9, title: "Lecture 9"}
+  - {kind: homework, book: cs223a-hw3, title: "Homework 3 (Lectures 6–8)"}
+  - {kind: homework, book: cs223a-hw4, title: "Homework 4 (Lectures 8–10)"}
+exercises:
+  - id: E1
+    title: Jacobian
+    summary: code/jacobian.py with J(q) → (6, 5) from fk_frames; test against central finite differences.
+    steps: [Derive Jv and Jω columns from z_i and origins, Implement J(q), Test at 50 random configs (tol 1e-6)]
+    files: [code/jacobian.py]
+  - id: E2
+    title: Task space and singularities
+    summary: Task Jacobian for (x, y, z, pitch, roll); symbolic det = 0 for the planar block; manipulability map.
+    steps: [Write the 5×5 task Jacobian, Solve det = 0 for joints 2–4, Plot √det(JJᵀ) over an x–z slice]
+    files: [results/manipulability.png]
+    where: robot
+  - id: E3
+    title: IK solver
+    summary: DLS IK with adaptive damping and joint-limit clamping; 200 reachable targets converge < 0.1 mm.
+    steps: [Implement ik(), Test reachable targets, Test unreachable targets return the closest point with a flag]
+    files: [code/ik.py]
+  - id: E4
+    title: Real reaching (artifact)
+    summary: 20 fixed targets, IK → follower, measure, log sim and real trials.
+    steps: [Fix 20 targets in code/targets.yaml before running, Run each target with motion safety on, Log real and sim trials, Report with the evaluation center]
+    where: eval

@@ -1,0 +1,46 @@
+week: 3
+title: Trajectories, joint- and operational-space control
+start: 2026-11-10
+end: 2026-11-16
+artifact:
+  description: Trajectory following on the real SO-101 — commanded vs measured plot and RMS/max tracking error for three trajectories.
+  files: [results/tracking.png, results/summary.md]
+  tests: []
+objectives:
+  - Generate smooth joint and Cartesian trajectories within velocity and acceleration limits.
+  - Know the structure of M(q)q̈ + C + g = τ (skim, don't derive).
+  - Implement joint PD + gravity compensation and OSC on the MuJoCo SO-101 and compare.
+  - Implement resolved-rate Cartesian control on the real arm; quantify tracking error and lag.
+materials:
+  - {kind: book, book: craig, ref: "7", title: "Trajectory generation", note: "§7.3 joint-space and §7.4 Cartesian schemes."}
+  - {kind: book, book: craig, ref: "6.8", title: "Structure of the dynamic equations", note: "Skim."}
+  - {kind: book, book: craig, ref: "9.5", title: "Control-law partitioning"}
+  - {kind: book, book: craig, ref: "10.8", title: "Cartesian-based control systems"}
+  - {kind: book, book: mr, ref: "9.2", title: "Point-to-point trajectories"}
+  - {kind: book, book: mr, ref: "11.3", title: "Motion control with velocity inputs", note: "What you can do on position-controlled servos."}
+  - {kind: book, book: mr, ref: "11.4", title: "Motion control with torque or force", note: "OSC in simulation."}
+  - {kind: doc, book: cs223a-h6, title: "Handout 6 — Trajectory"}
+  - {kind: doc, book: cs223a-h7, title: "Handout 7 — Dynamics (skim)"}
+  - {kind: doc, book: cs223a-h8, title: "Handout 8 — Control"}
+  - {kind: lecture, n: 10, title: "Lecture 10 — Trajectory generation"}
+  - {kind: lecture, n: 11, title: "Lecture 11 — Dynamics"}
+  - {kind: lecture, n: 13, title: "Lecture 13 — Control"}
+  - {kind: lecture, n: 14, title: "Lecture 14 — Control"}
+  - {kind: lecture, n: 15, title: "Lecture 15 — Operational space"}
+  - {kind: homework, book: cs223a-hw6, title: "Homework 6 (Lectures 14–15)"}
+  - {kind: link, url: "https://github.com/TheRobotStudio/SO-ARM100/tree/a758567c3978dfeefe282ede0500085a48fe8f78/Simulation/SO101", title: "SO-101 MuJoCo model (MJCF)"}
+  - {kind: link, url: "https://mujoco.readthedocs.io/en/stable/python.html", title: "MuJoCo Python docs"}
+exercises:
+  - id: E1
+    title: Trajectory generators
+    summary: Quintic joint interpolation and Cartesian line/circle with trapezoidal timing, with tests.
+    files: [code/traj.py]
+  - id: E2
+    title: Simulation controllers
+    summary: PD + g(q) vs OSC on the MuJoCo SO-101 tracking the same Cartesian line.
+    files: [code/sim_control.py]
+  - id: E3
+    title: Real arm streaming (artifact)
+    summary: Stream setpoints at 30–50 Hz, log commanded vs measured, compute Cartesian error and lag.
+    files: [code/stream.py, results/tracking.png]
+    where: robot

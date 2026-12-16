@@ -1,0 +1,31 @@
+week: 6
+title: Vision-language models and zero-shot grounding
+start: 2026-12-01
+end: 2026-12-07
+artifact:
+  description: Zero-shot grounding accuracy on your own arm camera (≥ 100 labelled frames), ≥ 2 models, Wilson CI per model.
+  files: [results/grounding.csv, results/summary.md]
+  tests: []
+objectives:
+  - Understand contrastive image-text pretraining (CLIP vs SigLIP) and its limits.
+  - Understand how PaliGemma attaches a vision encoder to a language model and is prompted for detection.
+  - Measure grounding on your setup and map detections into frame M.
+materials:
+  - {kind: link, url: "https://arxiv.org/abs/2103.00020", title: "CLIP (arXiv:2103.00020)"}
+  - {kind: link, url: "https://arxiv.org/abs/2303.15343", title: "SigLIP (arXiv:2303.15343)"}
+  - {kind: link, url: "https://arxiv.org/abs/2502.14786", title: "SigLIP 2 (arXiv:2502.14786)"}
+  - {kind: link, url: "https://arxiv.org/abs/2407.07726", title: "PaliGemma (arXiv:2407.07726)"}
+  - {kind: link, url: "https://arxiv.org/abs/2412.03555", title: "PaliGemma 2 (arXiv:2412.03555)"}
+  - {kind: link, url: "https://arxiv.org/abs/2306.09683", title: "OWLv2 (arXiv:2306.09683)"}
+  - {kind: link, url: "https://arxiv.org/abs/2303.05499", title: "Grounding DINO (arXiv:2303.05499)"}
+exercises:
+  - id: E1
+    title: Label set
+    summary: 100+ frames from the Week 4 dataset plus 20 with distractors; boxes for 3–5 referring expressions.
+  - id: E2
+    title: Zero-shot evaluation
+    summary: Fixed hit criterion; accuracy per model and per expression type.
+    files: [code/ground_eval.py, results/grounding.csv]
+  - id: E3
+    title: Into frame M
+    summary: Map box centres through the Week 4 homography; cube localisation error in mm vs colour baseline.

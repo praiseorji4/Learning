@@ -1,0 +1,32 @@
+week: 4
+title: Manipulation systems, scripted pick-and-place, demonstrations
+start: 2026-11-17
+end: 2026-11-23
+artifact:
+  description: Scripted pick-and-place success over 20 trials (Wilson CI) and 50 teleoperated demonstrations as a LeRobot dataset.
+  files: [results/trials.csv, results/summary.md, results/dataset.md]
+  tests: []
+objectives:
+  - Build perception → grasp pose → IK → gripper pipeline; attribute each failure.
+  - Calibrate a fixed camera to frame M.
+  - Fix one task specification and 20 evaluation positions reused by Weeks 5–8.
+  - Collect clean, diverse teleop demos with the leader arm.
+materials:
+  - {kind: book, book: mr, ref: "12", title: "Grasping and manipulation"}
+  - {kind: book, book: craig, ref: "3.8", title: "Frames with standard names"}
+  - {kind: link, url: "https://manipulation.csail.mit.edu/", title: "Tedrake — Robotic Manipulation (ch. 1–5)"}
+  - {kind: link, url: "https://huggingface.co/docs/lerobot/il_robots", title: "LeRobot — imitation learning on real robots"}
+  - {kind: link, url: "https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html", title: "OpenCV camera calibration"}
+exercises:
+  - id: E1
+    title: Perception to frame M
+    summary: Intrinsics, table-plane homography with ArUco, cube localisation error at 10 known positions.
+  - id: E2
+    title: Scripted policy
+    summary: Detect → pre-grasp → descend → close → lift → move → release → home; 20 logged trials with failure classes.
+    files: [code/scripted_pick_place.py, code/eval_positions.yaml]
+    where: eval
+  - id: E3
+    title: Teleop demos
+    summary: Write the demo protocol, then record 50 episodes with lerobot-record and verify replay.
+    files: [results/dataset.md]

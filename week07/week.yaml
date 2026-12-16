@@ -1,0 +1,32 @@
+week: 7
+title: "Vision-language-action models: RT-2 → SmolVLA"
+start: 2026-12-08
+end: 2026-12-14
+artifact:
+  description: SmolVLA fine-tuned on the V100 on the 50 Week 4 demos; success over the 20 fixed positions with a Wilson CI, training curve and run record.
+  files: [results/trials.csv, results/summary.md, results/run.md]
+  tests: []
+objectives:
+  - Trace the design choices across the VLA lineage (tokenised actions vs flow/diffusion heads, chunking).
+  - Know why SmolVLA is fine-tunable on a V100.
+  - Fine-tune and deploy SmolVLA on the SO-101 under the Week 5 protocol.
+materials:
+  - {kind: link, url: "https://arxiv.org/abs/2307.15818", title: "RT-2 (arXiv:2307.15818)"}
+  - {kind: link, url: "https://arxiv.org/abs/2406.09246", title: "OpenVLA (arXiv:2406.09246)"}
+  - {kind: link, url: "https://arxiv.org/abs/2405.12213", title: "Octo (arXiv:2405.12213)"}
+  - {kind: link, url: "https://arxiv.org/abs/2410.24164", title: "π0 (arXiv:2410.24164)"}
+  - {kind: link, url: "https://arxiv.org/abs/2506.01844", title: "SmolVLA (arXiv:2506.01844)"}
+  - {kind: link, url: "https://huggingface.co/docs/lerobot/smolvla", title: "LeRobot SmolVLA docs"}
+exercises:
+  - id: E1
+    title: Lineage table
+    summary: One row per model — backbone, size, action representation and head, chunking, data, V100-fine-tunable.
+  - id: E2
+    title: Fine-tune
+    summary: From lerobot/smolvla_base in fp16 + GradScaler with sdpa attention; record steps, batch, time, memory.
+    files: [results/run.md]
+    where: eval
+  - id: E3
+    title: Evaluate (artifact)
+    summary: 20 trials at the fixed positions.
+    where: eval

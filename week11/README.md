@@ -1,6 +1,6 @@
 # Week 11 — World-action model on the real SO-101
 
-**Dates:** Tue 2026-12-29 → Mon 2027-01-04
+**Dates:** Tue 2027-01-05 → Mon 2027-01-11
 **Artifact (required):** a world-action model running closed-loop on the SO-101 on `pick_place_cube`. Report the success over the **20 fixed eval positions** with a Wilson CI, plus a paired comparison against ACT and SmolVLA (`results/summary.md`).
 
 ## The gap you have to close (decide on day 1)

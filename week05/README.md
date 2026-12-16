@@ -1,6 +1,6 @@
 # Week 5 — Imitation learning: ACT (and Diffusion Policy, read-only)
 
-**Dates:** Tue 2026-11-17 → Mon 2026-11-23
+**Dates:** Tue 2026-11-24 → Mon 2026-11-30
 **Artifact (required):** ACT trained on the V100 on your 50 Week 4 demos. Report the success over the **20 fixed eval positions** (`policy="ACT"`, `env="real"`) with a Wilson CI, and include the training curve (`results/train_loss.png`).
 
 ## Objectives

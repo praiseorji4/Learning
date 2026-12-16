@@ -1,0 +1,31 @@
+week: 10
+title: "World-action models: SmolWAM on LIBERO (V100)"
+start: 2026-12-29
+end: 2027-01-04
+artifact:
+  description: SmolWAM closed-loop LIBERO success per suite (10 tasks × 10 trials each) on the V100 with Wilson CIs, compared with the reported numbers.
+  files: [results/libero.csv, results/summary.md, results/run.md]
+  tests: []
+objectives:
+  - Reproduce a published world-action model under a fixed protocol.
+  - Choose fp16 vs fp32 on the V100 from a measured smoke test.
+  - Inspect predicted latent futures for successes and failures.
+materials:
+  - {kind: link, url: "https://huggingface.co/timiiowolabi/SmolWAM", title: "SmolWAM model card"}
+  - {kind: link, url: "https://github.com/iitimii/SmolWAM", title: "SmolWAM code + paper PDF"}
+  - {kind: link, url: "https://huggingface.co/nvidia/Cosmos-Policy-LIBERO-Predict2-2B", title: "Teacher: Cosmos Policy LIBERO"}
+  - {kind: link, url: "https://arxiv.org/abs/2306.03310", title: "LIBERO (arXiv:2306.03310)"}
+  - {kind: link, url: "https://huggingface.co/docs/lerobot/libero", title: "LeRobot LIBERO docs"}
+exercises:
+  - id: E1
+    title: Smoke test
+    summary: 1 task × 10 trials in fp16 and fp32; choose precision; justify in run.md.
+    files: [results/run.md]
+  - id: E2
+    title: Full evaluation (artifact)
+    summary: 40 tasks × 10 trials (seed 195); per-suite rates with Wilson CIs vs the paper.
+    files: [results/libero.csv]
+    where: eval
+  - id: E3
+    title: Look inside
+    summary: Decode predicted futures for one success and two failures.

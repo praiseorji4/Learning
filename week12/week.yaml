@@ -1,0 +1,30 @@
+week: 12
+title: Mobile manipulation and synthesis
+start: 2027-01-12
+end: 2027-01-18
+artifact:
+  description: The SO-101 on a ROS 2 mobile base running the Week 11 policy after a navigation leg (≥ 10 trials, Wilson CI, failure breakdown), plus REPORT.md.
+  files: [results/trials.csv, results/summary.md]
+  tests: []
+objectives:
+  - Integrate manipulation with ROS 2 navigation, EKF localisation and on-robot perception.
+  - Measure how base-pose error degrades a fixed-mount policy and what fixes it.
+  - Answer one pre-registered question of your own with data.
+materials:
+  - {kind: book, book: mr, ref: "13", title: "Wheeled mobile robots"}
+exercises:
+  - id: E1
+    title: Mount and calibrate
+    summary: Re-run the Week 1 FK validation (5 poses) on the base.
+    where: robot
+  - id: E2
+    title: Integration
+    summary: Navigation → handover → policy, three dry runs, then counted trials.
+    where: eval
+  - id: E3
+    title: Own question
+    summary: Pre-register, run, analyse.
+    files: [notes/prereg.md]
+  - id: E4
+    title: REPORT.md
+    summary: Results per week, what transferred, next steps for the group project.

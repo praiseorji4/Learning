@@ -25,3 +25,19 @@ wandb/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Robotics Study Studio
+.studio/
+studio-ui/node_modules/
+studio-ui/dist/
+studio-ui/test-results/
+studio-ui/playwright-report/
+references/urdf/assets/
+
+# ManimGL: source clones (studio setup manim) and renders
+third_party/
+media/
+
+# Rendered lesson videos (rebuild with `studio render-videos`)
+videos/**/*.mp4
+*.log

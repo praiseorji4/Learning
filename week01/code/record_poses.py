@@ -17,47 +17,14 @@ and re-run validate_fk.py without re-measuring.
 from __future__ import annotations
 
 import argparse
-import csv
 import sys
-import time
-from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
 
+from manip.poses import JOINTS, make_row, next_pose_id, open_writer, read_avg
+
 HERE = Path(__file__).resolve().parent
-JOINTS = ("shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_roll")
-FIELDS = ["ts", "pose_id", *[f"{j}_deg" for j in JOINTS], "gripper", "x_mm", "y_mm", "z_mm", "note"]
-
-
-def _writer(path: Path):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    new = not path.exists() or path.stat().st_size == 0
-    f = path.open("a", newline="", encoding="utf-8")
-    w = csv.DictWriter(f, fieldnames=FIELDS)
-    if new:
-        w.writeheader()
-    return f, w
-
-
-def _next_id(path: Path) -> int:
-    if not path.exists():
-        return 0
-    with path.open(newline="", encoding="utf-8") as f:
-        ids = [int(r["pose_id"]) for r in csv.DictReader(f)]
-    return max(ids) + 1 if ids else 0
-
-
-def _read_avg(robot, n: int = 5) -> dict[str, float]:
-    """Average n reads to suppress encoder jitter."""
-    acc: dict[str, list[float]] = {}
-    for _ in range(n):
-        obs = robot.get_observation()
-        for k, v in obs.items():
-            if k.endswith(".pos"):
-                acc.setdefault(k[:-4], []).append(float(v))
-        time.sleep(0.02)
-    return {k: float(np.mean(v)) for k, v in acc.items()}
 
 
 def run_real(args) -> int:
@@ -72,27 +39,20 @@ def run_real(args) -> int:
     robot.bus.disable_torque()
     print("Torque disabled - move the arm by hand. Enter = record, 'q' = quit.\n")
 
-    f, w = _writer(args.out)
-    pid = _next_id(args.out)
+    f, w = open_writer(args.out)
+    pid = next_pose_id(args.out)
     try:
         while True:
             if input(f"[pose {pid}] place tool point on a mark, then Enter (q to quit): ").strip().lower() == "q":
                 break
-            q = _read_avg(robot)
+            q = read_avg(robot)
             print("  reading (deg): " + ", ".join(f"{j}={q[j]:+.1f}" for j in JOINTS))
             raw = input("  measured x y z [mm] in frame M (blank = skip): ").split()
             if len(raw) != 3:
                 print("  skipped")
                 continue
             note = input("  note (optional): ").strip()
-            w.writerow({
-                "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                "pose_id": pid,
-                **{f"{j}_deg": round(q[j], 3) for j in JOINTS},
-                "gripper": round(q.get("gripper", float("nan")), 2),
-                "x_mm": float(raw[0]), "y_mm": float(raw[1]), "z_mm": float(raw[2]),
-                "note": note,
-            })
+            w.writerow(make_row(pid, q, [float(v) for v in raw], note))
             f.flush()
             pid += 1
     finally:
@@ -112,17 +72,11 @@ def run_dry(args) -> int:
     out = args.out if args.out != DEFAULT_OUT else HERE.parent / "results" / "dryrun" / "poses.csv"
     if out.exists():
         out.unlink()
-    f, w = _writer(out)
+    f, w = open_writer(out)
     for i, q in enumerate(Q):
         p = so101.fk(q)[:3, 3] - m_offset + rng.normal(0, 0.002, 3)
-        w.writerow({
-            "ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "pose_id": i,
-            **{f"{j}_deg": round(float(np.degrees(v)), 3) for j, v in zip(JOINTS, q)},
-            "gripper": 0.0,
-            "x_mm": round(p[0] * 1e3, 1), "y_mm": round(p[1] * 1e3, 1), "z_mm": round(p[2] * 1e3, 1),
-            "note": "synthetic",
-        })
+        q_deg = {j: float(np.degrees(v)) for j, v in zip(JOINTS, q)}
+        w.writerow(make_row(i, q_deg, np.round(p * 1e3, 1), "synthetic", gripper=0.0))
     f.close()
     print(f"dry run: {args.n} synthetic poses -> {out}")
     return 0

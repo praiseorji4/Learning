@@ -1,6 +1,6 @@
 # Week 7 — Vision-language-action models: RT-2 → OpenVLA → Octo → π0 → SmolVLA
 
-**Dates:** Tue 2026-12-01 → Mon 2026-12-07
+**Dates:** Tue 2026-12-08 → Mon 2026-12-14
 **Artifact (required):** SmolVLA fine-tuned on the V100 on the same 50 Week 4 demos. Report the success over the **20 fixed eval positions** (`policy="SmolVLA"`, `env="real"`) with a Wilson CI, plus the training curve and `results/run.md`.
 
 ## Objectives

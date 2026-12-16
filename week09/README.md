@@ -1,6 +1,6 @@
 # Week 9 — World models: World Models → DreamerV3 → TD-MPC2
 
-**Dates:** Tue 2026-12-15 → Mon 2026-12-21
+**Dates:** Tue 2026-12-22 → Mon 2026-12-28
 **Artifact (required):** a small-scale world-model reproduction. Train **TD-MPC2** (preferred, since it's PyTorch) on one DMControl task, e.g. `reacher-easy` or `cartpole-swingup`, on the V100 in fp16/fp32. Produce `results/learning_curve.png` (episode return vs env steps, ≥ 3 seeds) compared against the paper's curve for that task, plus a plot of model-predicted vs true rollouts.
 
 ## Objectives

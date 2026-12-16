@@ -1,6 +1,6 @@
 # Week 12 — Mobile manipulation and synthesis
 
-**Dates:** Tue 2027-01-05 → Mon 2027-01-11
+**Dates:** Tue 2027-01-12 → Mon 2027-01-18
 **Artifacts (required):**
 1. The SO-101 mounted on one of the ROS 2 mobile bases, running the Week 11 policy after a navigation leg. Report the success over **≥ 10 trials** of "drive to the table, then pick and place" with a Wilson CI, broken down by navigation failure vs manipulation failure.
 2. `REPORT.md` at the repo root: a 3–4 page write-up of the programme, with the results table from every week and the own-question answer.

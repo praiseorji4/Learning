@@ -1,0 +1,30 @@
+week: 5
+title: "Imitation learning: ACT"
+start: 2026-11-24
+end: 2026-11-30
+artifact:
+  description: ACT trained on the V100 (fp16) on the 50 Week 4 demos; success over the 20 fixed positions with a Wilson CI, plus the loss curve.
+  files: [results/trials.csv, results/summary.md, results/train_loss.png, results/run.md]
+  tests: []
+objectives:
+  - Understand behaviour-cloning failure modes and how ACT addresses them.
+  - Read Diffusion Policy as the alternative answer to multimodality.
+  - Run a reproducible fp16 training job on the V100 and evaluate it on hardware.
+materials:
+  - {kind: link, url: "https://arxiv.org/abs/2304.13705", title: "ACT — Zhao et al. (arXiv:2304.13705)"}
+  - {kind: link, url: "https://arxiv.org/abs/2303.04137", title: "Diffusion Policy — Chi et al. (arXiv:2303.04137)"}
+  - {kind: link, url: "https://huggingface.co/docs/lerobot/act", title: "LeRobot ACT docs"}
+  - {kind: link, url: "https://manipulation.csail.mit.edu/", title: "Tedrake — imitation learning chapter"}
+exercises:
+  - id: E1
+    title: Reading notes
+    summary: One paragraph each on chunking, the CVAE latent, and Diffusion Policy's take on multimodality.
+  - id: E2
+    title: Train
+    summary: LeRobot defaults, then one variation; record command, commit SHA, config in results/run.md.
+    files: [results/run.md, results/train_loss.png]
+    where: eval
+  - id: E3
+    title: Evaluate (artifact)
+    summary: 20 trials at the fixed positions with the trial runner.
+    where: eval

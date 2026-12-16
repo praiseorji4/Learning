@@ -1,6 +1,6 @@
 # Week 2 — Jacobians, singularities, inverse kinematics
 
-**Dates:** Tue 2026-10-27 → Mon 2026-11-02
+**Dates:** Tue 2026-11-03 → Mon 2026-11-09
 **Artifact (required):** Cartesian reaching on the real SO-101. Report the success rate over **20 fixed targets** (success = tool point within **5 mm** of target, measured in frame M) with a Wilson 95% CI. Produce it with `python -m manip.eval.report week02/results/trials.csv` and save the output as `results/summary.md`.
 
 ## Objectives

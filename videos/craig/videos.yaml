@@ -1,0 +1,61 @@
+# Section videos for Craig, Introduction to Robotics (4th ed.): 3Blue1Brown-style ManimGL explainers,
+# captioned, 1-3 minutes each. Watch one before reading its section: it's the picture, the book is the
+# notation and the derivation.
+#
+#   python -m studio render-videos                       render everything not yet rendered (720p)
+#   python -m studio render-videos --id mappings         one video
+#   .\manimgl videos/craig/s2_3_mappings.py OnePoint     one scene, in a live window (drag to orbit)
+#
+# file: a scene file in this folder; its SCENES_IN_ORDER are rendered and joined into one video.
+book: craig
+videos:
+  - id: right-hand-rule
+    section: "2.2"
+    title: "The right-hand rule"
+    summary: "From z's tip, x → y turns anticlockwise. The x → y → z → x loop, cross products, negative turns, and the mirror (left-handed) frame."
+    file: s2_2_right_hand_rule.py
+  - id: frames-and-rotation-matrix
+    section: "2.2"
+    title: "A frame, and the columns of ᴬᵦR"
+    summary: "The columns of ᴬᵦR are B's arrows written in A. Each entry is a dot product, so the rows are A's arrows in B and the inverse is the transpose."
+    file: s2_2_frames.py
+  - id: mappings
+    section: "2.3"
+    title: "One point, two descriptions"
+    summary: "ᴬP = ᴬᵦR ᴮP for a turned frame, + ᴬP_BORG for a moved one, and both at once as one 4×4 matrix."
+    file: s2_3_mappings.py
+  - id: operators
+    section: "2.4"
+    title: "Mapping vs. operator"
+    summary: "The same matrix read two ways. As a mapping, the point stays and the frame changes; as an operator, the point moves."
+    file: s2_4_operators.py
+  - id: transform-arithmetic
+    section: "2.6"
+    title: "Compound and inverse transforms"
+    summary: "ᴬ꜀T = ᴬᵦT ᴮ꜀T (the B's cancel). The inverse isn't the transpose: the origin comes back as −Rᵀp."
+    file: s2_6_transform_arithmetic.py
+  - id: transform-equations
+    section: "2.7"
+    title: "Transform equations"
+    summary: "Frames in a loop multiply to the identity, so one unknown transform can be solved for from the others."
+    file: s2_7_transform_equations.py
+  - id: elementary-rotations
+    section: "2.8"
+    title: "Rotations about x, y and z"
+    summary: "Where cos and sin sit in R_X, R_Y and R_Z, read off from where the two turning arrows land."
+    file: s2_8_elementary_rotations.py
+  - id: about-y
+    section: "2.8"
+    title: "The turn about y, slowly"
+    summary: "Your hand, the loop read from the axle, a quarter turn, reading R_Y's columns off the arrows, and why its minus sign is in the bottom row."
+    file: s2_8_about_y.py
+  - id: angle-sets
+    section: "2.8"
+    title: "Fixed angles, Euler angles, and gimbal lock"
+    summary: "Three turns in a row. X–Y–Z fixed and Z–Y–X Euler give the same matrix; order matters; at β = 90° two turns line up."
+    file: s2_8_angle_sets.py
+  - id: angle-axis
+    section: "2.8"
+    title: "One axis, one angle"
+    summary: "Any orientation is one turn about one axis (3 numbers in all), and Euler parameters store it without division by zero."
+    file: s2_8_angle_axis.py

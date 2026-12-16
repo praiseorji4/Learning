@@ -1,0 +1,29 @@
+week: 9
+title: "World models: World Models → DreamerV3 → TD-MPC2"
+start: 2026-12-22
+end: 2026-12-28
+artifact:
+  description: TD-MPC2 on one DMControl task, ≥ 3 seeds, learning curve vs the paper, plus an open-loop prediction-error plot.
+  files: [results/learning_curve.png, results/summary.md]
+  tests: []
+objectives:
+  - Know the three ingredients of a world model and where each paper puts them.
+  - Contrast reconstruction-based and decoder-free models; MPPI vs actor-critic in imagination.
+  - Run, inspect and break a world model.
+materials:
+  - {kind: link, url: "https://arxiv.org/abs/1803.10122", title: "World Models (arXiv:1803.10122)"}
+  - {kind: link, url: "https://worldmodels.github.io/", title: "World Models — interactive page"}
+  - {kind: link, url: "https://arxiv.org/abs/2301.04104", title: "DreamerV3 (arXiv:2301.04104)"}
+  - {kind: link, url: "https://arxiv.org/abs/2310.16828", title: "TD-MPC2 (arXiv:2310.16828)"}
+  - {kind: link, url: "https://github.com/nicklashansen/tdmpc2", title: "TD-MPC2 code"}
+exercises:
+  - id: E1
+    title: Comparison table
+    summary: What the latent predicts, how actions are chosen, what is learned from imagined data.
+  - id: E2
+    title: Reproduce (artifact)
+    summary: 3 seeds on one task; mean ± std against the published curve.
+    files: [results/learning_curve.png]
+  - id: E3
+    title: Break it
+    summary: Open-loop latent rollouts for H = 1…50; reward and latent error vs H.

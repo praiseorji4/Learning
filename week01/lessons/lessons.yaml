@@ -1,0 +1,119 @@
+# CS223A rigid-body kinematics lessons (your order). Used by Study Studio's Lessons page.
+#
+# Each lesson is a study unit, done in this order (Craig first; see GUIDE.md §4):
+#   prequiz   2-3 questions to try BEFORE studying (not graded: guessing primes what you then read)
+#   videos    section videos (3Blue1Brown-style, videos/craig/videos.yaml): the picture, 1-3 minutes
+#   readings  Craig = the main text; then only the lecture minutes that cover it; optional = second views
+#   the lesson with the tutor: starts with a 3-question diagnostic and skips re-teaching what you have
+#
+# readings: {book, ref, label, optional?} (ref resolved to a PDF page via references/library.yaml), or
+#           {lecture, from_min?, to_min?, label}. Lecture minutes are estimates (the transcripts have no
+#           timestamps): found by locating the topic in the transcript and scaling to the video's length.
+lessons:
+  - n: 1
+    title: Frames and the columns of a rotation matrix
+    learn: Draw frames A and B and read B's axes off as the columns of the A-from-B rotation matrix.
+    file: lesson_01_frames.py
+    prequiz:
+      - Frame B is frame A turned 90° anticlockwise about A's z axis (seen from above). Write B's x arrow as three numbers in A's coordinates.
+      - A 3×3 rotation matrix ᴬᵦR has three columns. What do you think each column describes?
+      - Why might every column of a rotation matrix have length 1?
+    videos: [frames-and-rotation-matrix, right-hand-rule]
+    readings:
+      - {book: craig, ref: "2.2", label: "Craig §2.2 — descriptions: positions, orientations, frames"}
+      - {lecture: 2, from_min: 29, to_min: 46, label: "Lecture 2 — points, frames and the rotation matrix"}
+  - n: 2
+    title: Elementary rotations Rz, Rx, Ry
+    learn: The right-hand rule and the x → y → z → x loop, with an angle slider for each axis.
+    file: lesson_02_elementary_rotations.py
+    prequiz:
+      - Point your right thumb along +z. Seen from above (from z's tip), do your fingers curl clockwise or anticlockwise?
+      - A +90° turn about z moves the x arrow to where? A +90° turn about x moves the y arrow to where?
+      - Which entries of Rz(θ) do you expect to stay 0 or 1 for every θ, and why?
+    videos: [right-hand-rule, about-y, elementary-rotations]
+    readings:
+      - {book: craig, ref: "2.8", label: "Craig §2.8 — the rotations about X, Y and Z (X–Y–Z fixed angles)"}
+      - {lecture: 3, from_min: 47, to_min: 55, label: "Lecture 3 — rotating about X, Y and Z, one axis at a time"}
+      - {book: craig, ref: "2.4", label: "Craig §2.4 — the rotational operator R_K(θ)", optional: true}
+      - {book: mr, ref: "3.2", label: "Modern Robotics §3.2 — rotations (a second view)", optional: true}
+  - n: 3
+    title: The dot product as a shadow
+    learn: Project an arrow onto each axis and see the row-times-column form of the dot product.
+    file: lesson_03_dot_product.py
+    prequiz:
+      - An arrow of length 2 makes a 60° angle with the x axis. How long is its shadow on x?
+      - What is x̂ · ŷ for two perpendicular unit arrows? And x̂ · x̂?
+      - Entry (row i, column j) of ᴬᵦR is a dot product of which two arrows?
+    videos: [frames-and-rotation-matrix]
+    readings:
+      - {book: craig, ref: "2.2", label: "Craig §2.2 — the rotation matrix as dot products (eq. 2.3)"}
+      - {lecture: 2, from_min: 39.5, to_min: 45.7, label: "Lecture 2 — dot products, and the transpose as the inverse"}
+  - n: 4
+    title: One point, two frames
+    learn: Map a point from frame B to frame A, and use the transpose as the inverse.
+    file: lesson_04_one_point_two_frames.py
+    prequiz:
+      - Point P is 1 unit along B's x arrow. B is A turned 90° about z, with the same origin. Where is P in A's coordinates?
+      - If ᴬP = ᴬᵦR · ᴮP, how would you get ᴮP back from ᴬP?
+      - Now B's origin is also moved 2 units along A's x arrow. What changes in your answer to question 1?
+    videos: [mappings]
+    readings:
+      - {book: craig, ref: "2.3", label: "Craig §2.3 — mappings: changing descriptions from frame to frame"}
+      - {lecture: 2, from_min: 45.7, to_min: 57.5, label: "Lecture 2 — mappings: rotated, translated, both"}
+  - n: 5
+    title: Degrees of freedom of a rotation
+    learn: "Place x̂_B (2 numbers), then ŷ_B (1 number), then ẑ_B (0 numbers). Then axis–angle, with sliders."
+    file: lesson_05_degrees_of_freedom.py
+    prequiz:
+      - A 3×3 rotation matrix has 9 numbers. How many do you think are really free to choose?
+      - Once x̂_B is fixed, how much freedom is left for ŷ_B?
+      - Can every orientation be reached by one single turn about one well-chosen axis? Guess.
+    videos: [angle-sets, angle-axis]
+    readings:
+      - {book: craig, ref: "2.8", label: "Craig §2.8 — more on representation of orientation"}
+      - {lecture: 3, from_min: 37, to_min: 44, label: "Lecture 3 — how many numbers an orientation needs"}
+      - {lecture: 3, from_min: 67, to_min: 76, label: "Lecture 3 — angle–axis and Euler parameters"}
+      - {book: mr, ref: "3.2", label: "Modern Robotics §3.2 — a second view", optional: true}
+  - n: 6
+    title: Composing rotations, and why order matters
+    learn: A-from-C = A-from-B · B-from-C, with an animation of the same two rotations applied in both orders.
+    file: lesson_06_composing_rotations.py
+    prequiz:
+      - Turn 90° about z, then 90° about x. Do you end in the same place as x first, then z? Try it with your hand.
+      - If you know ᴬᵦR and ᴮ꜀R, how would you get ᴬ꜀R?
+      - Frames A → B → C → back to A form a loop. What should the product of the transforms around the loop be?
+    videos: [transform-arithmetic, transform-equations, angle-sets]
+    readings:
+      - {book: craig, ref: "2.6", label: "Craig §2.6 — transformation arithmetic"}
+      - {book: craig, ref: "2.7", label: "Craig §2.7 — transform equations"}
+      - {lecture: 3, from_min: 21.4, to_min: 29, label: "Lecture 3 — compound transforms and transform equations"}
+      - {lecture: 3, from_min: 44, to_min: 55, label: "Lecture 3 — fixed vs. Euler angles: order matters", optional: true}
+  - n: 7
+    title: Adding translation — 4×4 homogeneous transforms
+    learn: Combine rotation and translation into one 4×4 matrix, then compose two transforms.
+    file: lesson_07_homogeneous.py
+    prequiz:
+      - Why can't a 3×3 matrix on its own describe a frame that is both moved and turned?
+      - Guess the bottom row of a 4×4 homogeneous transform.
+      - The inverse of a rotation is its transpose. Is the inverse of a 4×4 transform just its transpose?
+    videos: [mappings, operators, transform-arithmetic]
+    readings:
+      - {book: craig, ref: "2.3", label: "Craig §2.3 — the homogeneous transform (end of the section)"}
+      - {book: craig, ref: "2.4", label: "Craig §2.4 — operators: the same matrix, moving a point"}
+      - {lecture: 2, from_min: 51, to_min: 68, label: "Lecture 2 — the homogeneous transform, operators, the inverse"}
+      - {lecture: 3, from_min: 13.5, to_min: 17.3, label: "Lecture 3 — three interpretations of a transform", optional: true}
+      - {book: mr, ref: "3.3", label: "Modern Robotics §3.3 — rigid-body motions", optional: true}
+  - n: 8
+    title: Forward kinematics of a planar 2-link, then 3-link arm
+    learn: Chain transforms joint by joint to find where the tool ends up. This leads straight into Week 1's SO-101 FK.
+    file: lesson_08_planar_fk.py
+    prequiz:
+      - "A 2-link planar arm: link 1 is 1 m long at 30°, link 2 is 1 m bent a further 60°. Roughly where is the tip?"
+      - Each joint adds one transform. In what order do you multiply them to get the tool in the base frame?
+      - What two things does each link's transform hold?
+    videos: [transform-equations]
+    readings:
+      - {book: craig, ref: "3.5", label: "Craig §3.5 — manipulator kinematics"}
+      - {lecture: 4, from_min: 5, to_min: 43, label: "Lecture 4 — describing links and joints (DH)"}
+      - {lecture: 4, from_min: 43, to_min: 72, label: "Lecture 4 — a DH table and forward kinematics"}
+      - {book: mr, ref: "4.1", label: "Modern Robotics §4.1 — product of exponentials", optional: true}

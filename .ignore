@@ -1,0 +1,3 @@
+# Read by ripgrep (and so by Claude Code's Grep and the lesson tutor), not by git.
+# third_party/ is gitignored, but its ManimGL source should still be searchable.
+!third_party/

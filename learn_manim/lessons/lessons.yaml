@@ -1,0 +1,81 @@
+# Learn ManimGL: 3Blue1Brown's manim, read from its own source (third_party/manim, pinned).
+# Used by Study Studio's Lessons page (track "manim"). `source:` = the files each lesson reads.
+# Every lesson builds something the CS223A lessons use: frames, rotations, matrices, 3D views.
+lessons:
+  - n: 1
+    title: Your first scene, and what manimgl does with it
+    learn: Write a scene that draws an x, y, z axis triad, open it live, render it. Then follow the command from the terminal to construct() and back, through the source.
+    file: lesson_01_first_scene.py
+    source:
+      - third_party/manim/example_scenes.py
+      - third_party/manim/manimlib/__main__.py
+      - third_party/manim/manimlib/config.py
+      - third_party/manim/manimlib/extract_scene.py
+      - third_party/manim/manimlib/module_loader.py
+      - third_party/manim/manimlib/scene/scene.py
+    readings: []
+  - n: 2
+    title: Mobjects are points, and apply_matrix is R·p
+    learn: Everything on screen is a Mobject holding an array of points. Rotate a square with apply_matrix and check its corners against your own numpy R @ p. Meet VMobject's quadratic Bézier curves.
+    file: lesson_02_points.py
+    source:
+      - third_party/manim/manimlib/mobject/mobject.py
+      - third_party/manim/manimlib/mobject/types/vectorized_mobject.py
+      - third_party/manim/manimlib/utils/space_ops.py
+    readings: []
+  - n: 3
+    title: Animations, rate functions, and why Transform isn't a rotation
+    learn: An animation is interpolate(alpha) called once per frame. Turn a frame 90° with Transform and with Rotate, predict why one cuts straight across while the other swings round, then find the line of source that decides it.
+    file: lesson_03_animations.py
+    source:
+      - third_party/manim/manimlib/animation/animation.py
+      - third_party/manim/manimlib/animation/transform.py
+      - third_party/manim/manimlib/animation/rotation.py
+      - third_party/manim/manimlib/utils/rate_functions.py
+      - third_party/manim/manimlib/animation/creation.py
+    readings: []
+  - n: 4
+    title: ValueTracker, updaters and sliders
+    learn: A number that animates (ValueTracker), shapes that follow it every frame (updaters), and a slider you can drag in the live window. Rebuild the CS223A "turn B with a slider" figure from parts, then read how the toolkit's AngleSlider and Frame3D.follow do it.
+    file: lesson_04_trackers.py
+    source:
+      - third_party/manim/manimlib/mobject/value_tracker.py
+      - third_party/manim/manimlib/mobject/mobject_update_utils.py
+      - third_party/manim/manimlib/mobject/interactive.py
+      - third_party/manim/manimlib/scene/interactive_scene.py
+      - src/manip/anim/controls.py
+      - src/manip/anim/frames.py
+    readings: []
+  - n: 5
+    title: Tex, matrices and colour that carries meaning
+    learn: Turn LaTeX into shapes, colour a rotation matrix's columns like the frame's arrows, and morph one equation into the next with TransformMatchingTex. Follow a Tex string through LaTeX and dvisvgm into points.
+    file: lesson_05_tex.py
+    source:
+      - third_party/manim/manimlib/mobject/svg/tex_mobject.py
+      - third_party/manim/manimlib/mobject/svg/string_mobject.py
+      - third_party/manim/manimlib/utils/tex_file_writing.py
+      - third_party/manim/manimlib/mobject/matrix.py
+      - third_party/manim/manimlib/animation/transform_matching_parts.py
+      - src/manip/anim/matrix.py
+    readings: []
+  - n: 6
+    title: 3D, the camera, and the right-hand rule from above
+    learn: The camera is a mobject too (self.frame) with Euler angles theta and phi. Build a 3D frame from cylinders and cones, glide from the robot view to straight down z, and see x -> y turn anticlockwise.
+    file: lesson_06_three_d.py
+    source:
+      - third_party/manim/manimlib/camera/camera_frame.py
+      - third_party/manim/manimlib/mobject/three_dimensions.py
+      - third_party/manim/manimlib/mobject/types/surface.py
+      - third_party/manim/manimlib/mobject/coordinate_systems.py
+      - src/manip/anim/camera.py
+      - src/manip/anim/frames.py
+    readings: []
+  - n: 7
+    title: "Capstone: the same two rotations, in both orders"
+    learn: Build CS223A Lesson 6's animation yourself. Turn a frame about z then x, and about x then z, side by side, about its own axes and about the fixed ones. Render it in HD and keep it in week01/results/.
+    file: lesson_07_capstone.py
+    source:
+      - third_party/manim/manimlib/scene/scene_file_writer.py
+      - third_party/manim/manimlib/default_config.yml
+      - src/manip/anim/STYLE.md
+    readings: []

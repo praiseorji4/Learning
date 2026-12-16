@@ -1,6 +1,6 @@
 # Week 4 — Manipulation systems, scripted pick-and-place, demonstration collection
 
-**Dates:** Tue 2026-11-10 → Mon 2026-11-16
+**Dates:** Tue 2026-11-17 → Mon 2026-11-23
 **Artifacts (required):**
 1. Scripted pick-and-place success over **20 trials**, with a Wilson CI (`results/trials.csv` + `results/summary.md`).
 2. **50 teleoperated demonstrations** of the same task, recorded as a LeRobot dataset with its name and Hub/local path in `results/dataset.md`.

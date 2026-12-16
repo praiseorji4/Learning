@@ -1,0 +1,235 @@
+# Library index for Robotics Study Studio.
+# `file` may be a glob (resolved relative to the repo root; first match wins).
+# `sections` map a section number to the 1-based *PDF* page where it starts. They were found from
+# the PDF outline plus text search on 2026-10-21. Chapters x.1 sit on the chapter's first page.
+# PDFs are gitignored and stay on this laptop only.
+
+books:
+  - id: craig
+    title: Introduction to Robotics — Mechanics and Control
+    short: Craig
+    author: John J. Craig
+    edition: 4th ed. (Global), 2018
+    kind: textbook
+    file: references/CS223A/Introduction To Robotics*.pdf
+    chapters:
+      "1": {title: Introduction, page: 10}
+      "2": {title: Spatial Descriptions and Transformations, page: 30}
+      "3": {title: Manipulator Kinematics, page: 76}
+      "4": {title: Inverse Manipulator Kinematics, page: 118}
+      "5": {title: "Jacobians: Velocities and Static Forces", page: 154}
+      "6": {title: Manipulator Dynamics, page: 186}
+      "7": {title: Trajectory Generation, page: 224}
+      "8": {title: Manipulator-Mechanism Design, page: 254}
+      "9": {title: Linear Control of Manipulators, page: 294}
+      "10": {title: Nonlinear Control of Manipulators, page: 324}
+      "11": {title: Force Control of Manipulators, page: 360}
+      "A": {title: Trigonometric Identities, page: 418}
+      "B": {title: The 24 Angle-Set Conventions, page: 420}
+      "C": {title: Some Inverse-Kinematic Formulas, page: 424}
+    sections:
+      "2.1": 30
+      "2.2": 30
+      "2.3": 35
+      "2.4": 41
+      "2.5": 45
+      "2.6": 46
+      "2.7": 48
+      "2.8": 51
+      "2.9": 62
+      "2.10": 64
+      "3.3": 79
+      "3.4": 81
+      "3.5": 88
+      "3.6": 91
+      "3.7": 91
+      "3.8": 103
+      "3.10": 105
+      "4.5": 130
+      "4.6": 131
+      "4.7": 134
+      "4.8": 142
+      "4.10": 144
+      "5.3": 157
+      "5.4": 160
+      "5.5": 163
+      "5.7": 168
+      "5.8": 170
+      "5.9": 172
+      "5.10": 175
+      "5.11": 176
+      "6.8": 201
+      "6.9": 203
+      "6.10": 206
+      "7.3": 226
+      "7.4": 239
+      "7.5": 242
+      "9.4": 303
+      "9.5": 305
+      "9.6": 307
+      "10.4": 329
+      "10.7": 337
+      "10.8": 341
+      "11.3": 361
+    section_titles:
+      "2.1": "Introduction"
+      "2.2": "Descriptions: positions, orientations, and frames"
+      "2.3": "Mappings: changing descriptions from frame to frame"
+      "2.4": "Operators: translations, rotations, and transformations"
+      "2.5": "Summary of interpretations"
+      "2.6": "Transformation arithmetic"
+      "2.7": "Transform equations"
+      "2.8": "More on representation of orientation"
+      "2.9": "Transformation of free vectors"
+      "2.10": "Computational considerations"
+      "3.3": "Link-connection description"
+      "3.4": "Convention for affixing frames to links"
+      "3.5": "Manipulator kinematics"
+      "3.6": "Actuator space, joint space, and Cartesian space"
+      "3.7": "Examples: kinematics of two industrial robots"
+      "3.8": "Frames with standard names"
+      "3.10": "Computational considerations"
+      "4.5": "Algebraic solution by reduction to polynomial"
+      "4.6": "Pieper's solution when three axes intersect"
+      "4.7": "Examples of inverse manipulator kinematics"
+      "4.8": "The standard frames"
+      "4.10": "Repeatability and accuracy"
+      "5.3": "Linear and rotational velocity of rigid bodies"
+      "5.4": "More on angular velocity"
+      "5.5": "Motion of the links of a robot"
+      "5.7": "Jacobians"
+      "5.8": "Singularities"
+      "5.9": "Static forces in manipulators"
+      "5.10": "Jacobians in the force domain"
+      "5.11": "Cartesian transformation of velocities and static forces"
+      "6.8": "The structure of a manipulator's dynamic equations"
+      "6.9": "Lagrangian formulation of manipulator dynamics"
+      "6.10": "Formulating manipulator dynamics in Cartesian space"
+      "7.3": "Joint-space schemes"
+      "7.4": "Cartesian-space schemes"
+      "7.5": "Geometric problems with Cartesian paths"
+      "9.4": "Control of second-order systems"
+      "9.5": "Control-law partitioning"
+      "9.6": "Trajectory-following control"
+      "10.4": "The control problem for manipulators"
+      "10.7": "Lyapunov stability analysis"
+      "10.8": "Cartesian-based control systems"
+      "11.3": "A framework for control in partially constrained tasks"
+
+  - id: mr
+    title: Modern Robotics — Mechanics, Planning, and Control
+    short: Modern Robotics
+    author: Kevin M. Lynch, Frank C. Park
+    edition: 2017 (preprint)
+    kind: textbook
+    file: references/CS223A/Modern Robotics*.pdf
+    url: https://hades.mech.northwestern.edu/index.php/Modern_Robotics
+    chapters:
+      "2": {title: Configuration Space, page: 30}
+      "3": {title: Rigid-Body Motions, page: 78}
+      "4": {title: Forward Kinematics, page: 156}
+      "5": {title: Velocity Kinematics and Statics, page: 190}
+      "6": {title: Inverse Kinematics, page: 238}
+      "8": {title: Dynamics of Open Chains, page: 290}
+      "9": {title: Trajectory Generation, page: 344}
+      "10": {title: Motion Planning, page: 372}
+      "11": {title: Robot Control, page: 422}
+      "12": {title: Grasping and Manipulation, page: 480}
+      "13": {title: Wheeled Mobile Robots, page: 532}
+      "C": {title: Denavit–Hartenberg Parameters, page: 604}
+    sections:
+      "3.1": 81
+      "3.2": 87
+      "3.3": 108
+      "3.4": 127
+      "4.1": 159
+      "4.2": 171
+      "5.1": 197
+      "5.2": 209
+      "5.3": 210
+      "5.4": 215
+      "6.1": 240
+      "6.2": 245
+      "6.3": 251
+      "8.1": 291
+      "8.6": 319
+      "9.2": 345
+      "9.3": 353
+      "11.2": 424
+      "11.3": 432
+      "11.4": 439
+      "11.5": 453
+      "11.7": 460
+      "12.1": 482
+    section_titles:
+      "3.1": "Rigid-body motions in the plane"
+      "3.2": "Rotations and angular velocities"
+      "3.3": "Rigid-body motions and twists"
+      "3.4": "Wrenches"
+      "4.1": "Product of exponentials formula"
+      "4.2": "The Universal Robot Description Format"
+      "5.1": "Manipulator Jacobian"
+      "5.2": "Statics of open chains"
+      "5.3": "Singularity analysis"
+      "5.4": "Manipulability"
+      "6.1": "Analytic inverse kinematics"
+      "6.2": "Numerical inverse kinematics"
+      "6.3": "Inverse velocity kinematics"
+      "8.1": "Lagrangian formulation"
+      "8.6": "Dynamics in the task space"
+      "9.2": "Point-to-point trajectories"
+      "9.3": "Polynomial via point trajectories"
+      "11.2": "Error dynamics"
+      "11.3": "Motion control with velocity inputs"
+      "11.4": "Motion control with torque or force"
+      "11.5": "Force control"
+      "11.7": "Impedance control"
+      "12.1": "Contact kinematics"
+
+  - {id: cs223a-h1, title: "CS223A Handout 1 — Course info", short: "Handout 1", kind: handout, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/handout1_CourseInfo.pdf}
+  - {id: cs223a-h2, title: "CS223A Handout 2 — Kinematics 1", short: "Handout 2", kind: handout, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/handout2_Kinematics-1.pdf}
+  - {id: cs223a-h3, title: "CS223A Handout 3 — Kinematics 2", short: "Handout 3", kind: handout, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/handout3_Kinematics-2.pdf}
+  - {id: cs223a-h4, title: "CS223A Handout 4 — Jacobian", short: "Handout 4", kind: handout, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/handout4_Jacobian.pdf}
+  - {id: cs223a-h5, title: "CS223A Handout 5 — Robots and Vision", short: "Handout 5", kind: handout, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/handout5_Robots_and_Vision.pdf}
+  - {id: cs223a-h6, title: "CS223A Handout 6 — Trajectory", short: "Handout 6", kind: handout, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/handout6_Trajectory.pdf}
+  - {id: cs223a-h7, title: "CS223A Handout 7 — Dynamics", short: "Handout 7", kind: handout, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/handout7_Dynamics.pdf}
+  - {id: cs223a-h8, title: "CS223A Handout 8 — Control", short: "Handout 8", kind: handout, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/handout8_Control.pdf}
+  - {id: cs223a-hw1, title: "CS223A Homework 1", short: "HW 1", kind: homework, solution: cs223a-sol1, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/homework1.pdf}
+  - {id: cs223a-hw2, title: "CS223A Homework 2", short: "HW 2", kind: homework, solution: cs223a-sol2, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/homework2.pdf}
+  - {id: cs223a-hw3, title: "CS223A Homework 3", short: "HW 3", kind: homework, solution: cs223a-sol3, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/homework3.pdf}
+  - {id: cs223a-hw4, title: "CS223A Homework 4", short: "HW 4", kind: homework, solution: cs223a-sol4, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/homework4.pdf}
+  - {id: cs223a-hw5, title: "CS223A Homework 5", short: "HW 5", kind: homework, solution: cs223a-sol5, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/homework5.pdf}
+  - {id: cs223a-hw6, title: "CS223A Homework 6", short: "HW 6", kind: homework, solution: cs223a-sol6, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/homework6.pdf}
+  - {id: cs223a-sol1, title: "CS223A Homework 1 — Solutions", short: "HW 1 sol.", kind: solution, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/solution1.pdf}
+  - {id: cs223a-sol2, title: "CS223A Homework 2 — Solutions", short: "HW 2 sol.", kind: solution, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/solution2.pdf}
+  - {id: cs223a-sol3, title: "CS223A Homework 3 — Solutions", short: "HW 3 sol.", kind: solution, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/solution3.pdf}
+  - {id: cs223a-sol4, title: "CS223A Homework 4 — Solutions", short: "HW 4 sol.", kind: solution, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/solution4.pdf}
+  - {id: cs223a-sol5, title: "CS223A Homework 5 — Solutions", short: "HW 5 sol.", kind: solution, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/solution5.pdf}
+  - {id: cs223a-sol6, title: "CS223A Homework 6 — Solutions", short: "HW 6 sol.", kind: solution, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/solution6.pdf}
+  - {id: paper-lidar-slam, title: "Real-time low-drift global optimization for dynamic scene LiDAR SLAM localization (IJRA 15(1), 2026)", short: "LiDAR SLAM paper", author: "P. Yang, J. Yu, P. Liu, W. Xia, Y. Dai", kind: paper, file: references/CS223A/Paper.pdf}
+
+# CS223A lecture transcripts (local HTML) and where to watch the videos.
+lectures:
+  transcript_dir: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/transcripts
+  transcript_pattern: IntroductionToRobotics-Lecture{n:02d}.html
+  video_page: https://see.stanford.edu/Course/CS223A
+  count: 16
+  # Official uploads on Stanford's YouTube channel (embedded in the app, so nothing is copied).
+  # n: [youtube_id, duration_seconds]
+  videos:
+    1: [0yD3uBshJB0, 3492]
+    2: [QKyDrUonp98, 4091]
+    3: [Mm5Tfm04cKk, 4631]
+    4: [IY38-bK6yXs, 4314]
+    5: [u79KfNgP1Cc, 3996]
+    6: [fwHc0a8DMQ0, 4235]
+    7: [6SRTAoyzC6A, 4154]
+    8: [XrNdB4k5kUk, 4511]
+    9: [-B3cyFXrhos, 4563]
+    10: [7wIqGavQjTQ, 3694]
+    11: [o3Xx3vi6qzo, 4421]
+    12: [MCmkUJGYvOY, 4417]
+    13: [5-k2RzfIgoU, 4211]
+    14: [U3diaQ-iU0I, 4395]
+    15: [A6QEQFTBKnA, 4345]
+    16: [DdqNdpcFcF8, 4214]
