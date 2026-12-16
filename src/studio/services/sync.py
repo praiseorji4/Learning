@@ -70,8 +70,9 @@ def _unit(uid: str, track: str, src: dict, **extra) -> dict:
     return {**d, **extra}
 
 
-def build_docs(repo: Path, units: Path, tracks: dict[str, str]) -> dict[str, dict]:
-    """Every content doc the hub should hold, keyed by path."""
+def build_docs(repo: Path, units: Path, tracks: dict[str, str], track_units: dict[str, int] | None = None) -> dict[str, dict]:
+    """Every content doc the hub should hold, keyed by path. track_units ties a whole track to one unit."""
+    track_units = track_units or {}
     docs: dict[str, dict] = {}
     rows = weeks_svc.progress_rows(repo / "PROGRESS.md")
     for wy in sorted(repo.glob("week[0-9][0-9]/week.yaml")):
@@ -91,8 +92,8 @@ def build_docs(repo: Path, units: Path, tracks: dict[str, str]) -> dict[str, dic
                    "prequiz": les.get("prequiz") or [], "videos": les.get("videos") or [],
                    "readings": les.get("readings") or [], "check": les.get("check") or [],
                    "studio": f"/lessons/{track}/{les['n']}"}
-            if les.get("unit"):
-                doc["unit"] = les["unit"]
+            if les.get("unit") or track_units.get(track):
+                doc["unit"] = les.get("unit") or track_units[track]
             docs[f"lessons/{key}"] = doc
             if track == "papers" and les.get("id"):
                 docs[f"items/{les['id']}"] = {
@@ -224,16 +225,22 @@ def studio_tracks() -> dict[str, str]:
     return {t.id: t.dir for t in TRACKS.values()}
 
 
+def studio_track_units() -> dict[str, int]:
+    from studio.services.tracks import TRACKS
+    return {t.id: t.week for t in TRACKS.values() if t.week}
+
+
 def cli(action: str, dry_run: bool = False, repo: Path | None = None, units: Path | None = None,
         tracks: dict[str, str] | None = None, hub_factory=None) -> int:
     from studio.config import REPO_ROOT
     from studio.services.hub import Hub, HubError
 
+    action_tracks_default = tracks is None
     repo, units, tracks = repo or REPO_ROOT, units or units_dir(), tracks if tracks is not None else studio_tracks()
     hub_factory = hub_factory or Hub.from_env
     try:
         if action in ("check", "push"):
-            docs = build_docs(repo, units, tracks)
+            docs = build_docs(repo, units, tracks, studio_track_units() if action_tracks_default else None)
             probs = check_docs(docs)
             for p in probs:
                 print(f"  {p}")

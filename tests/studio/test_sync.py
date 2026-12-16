@@ -291,3 +291,15 @@ def test_manim_lessons_need_neither_prequiz_nor_checks():
     # ManimGL lessons read source with the tutor, whose Predict step asks the questions live
     docs = {"lessons/manim-1": {"track": "manim", "n": 1, "prequiz": [], "check": []}}
     assert sync.check_docs(docs) == []
+
+
+def test_a_track_tied_to_a_week_puts_its_lessons_in_that_unit(repo, units):
+    docs = sync.build_docs(repo, units, TRACKS, track_units={"cs223a": 1})
+    assert docs["lessons/cs223a-2"]["unit"] == 1
+    assert docs["lessons/papers-1"]["unit"] == 3  # a lesson's own unit wins
+    assert "unit" not in sync.build_docs(repo, units, TRACKS)["lessons/cs223a-2"]
+
+
+def test_studio_track_units_come_from_the_registry():
+    assert sync.studio_track_units()["cs223a"] == 1
+    assert "manim" not in sync.studio_track_units()
