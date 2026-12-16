@@ -118,7 +118,9 @@ def today_items(db, current: int, nxt: dict) -> list[dict]:
     items = []
     done = {r["n"] for r in db.all("SELECT n FROM lesson_progress WHERE track='cs223a' AND status='done'")}
     pending = [x for x in load_lessons() if x["n"] not in done]
-    if pending and current <= 2:
+    # Follow where you are (the oldest unfinished week), not the calendar: behind schedule is normal.
+    on_week = nxt.get("week") or current
+    if pending and on_week <= 2:
         les = pending[0]
         items.append({"kind": "lesson", "title": f"CS223A Lesson {les['n']}: {les['title']}",
                       "detail": les.get("learn", ""), "link": f"/lessons/{les['n']}", "minutes": 45})

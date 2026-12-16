@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Run 3Blue1Brown's ManimGL with this repo's own Python (.venv), from this folder.
+#   ./manimgl week01/lessons/lesson_02_elementary_rotations.py TurnAboutZ          live window
+#   ./manimgl week01/lessons/lesson_02_elementary_rotations.py TurnAboutZ -w -l    write a 480p video
+set -euo pipefail
+ROOT="$(dirname "$(readlink -f "$0")")"
+if [ ! -x "$ROOT/.venv/bin/python" ]; then
+  echo "The project environment .venv was not found next to this file."
+  exit 1
+fi
+unset PYTHONPATH  # keep ROS's Python 3.14 packages out of the 3.12 venv
+exec "$ROOT/.venv/bin/python" -m manip.manim_run "$@"

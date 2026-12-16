@@ -36,7 +36,7 @@ exercises:
     summary: Frames, rotations, the dot product, mapping between frames, degrees of freedom, composition, 4×4 transforms, and planar FK. Do lessons 1–7 before E1–E3, and lesson 8 before E4b.
     steps:
       - Open Lessons in the sidebar (CS223A tab) and open the next lesson.
-      - Work down its checklist first: pre-quiz, section video, Craig section, lecture minutes. Mark each with a one-line takeaway.
+      - "Work down its checklist first: pre-quiz, section video, Craig section, lecture minutes. Mark each with a one-line takeaway."
       - Predict before every run; read every line of the code the tutor writes.
       - From lesson 2 the visuals are ManimGL animations; open them live or render them in the lesson (run `studio setup manim` once first).
       - Mark each lesson done after its two check questions.

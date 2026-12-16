@@ -16,6 +16,8 @@ studio
 
 Or double-click `studio.cmd` in the `Learning` folder. Either way it uses the project's own Python, the one in `.venv`, so you don't need to activate anything.
 
+**On Ubuntu**, open a terminal in `~/Documents/Learning` and type `./studio`. It also clears ROS's `PYTHONPATH`, so it works even in a shell where ROS's `setup.bash` is sourced.
+
 The browser opens at <http://127.0.0.1:8765>. Leave the terminal open while you study, and press `Ctrl+C` in it when you're done.
 
 > Why not `python -m studio`? Plain `python` is your system Python, which doesn't have the app installed, so it fails with "No module named studio". `.venv\Scripts\python -m studio` works too.

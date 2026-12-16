@@ -132,3 +132,15 @@ def test_daily_log_created_once_per_day(client):
             p.write_text(before, encoding="utf-8")
         else:
             p.unlink(missing_ok=True)
+
+
+def test_today_offers_the_next_lesson_when_behind_the_calendar(tmp_path):
+    """The calendar can say week 8 while you are still on week 1: Today follows your next step, not the date."""
+    from studio.db import DB
+    from studio.routers.weeks import today_items
+
+    db = DB(tmp_path / "s.db")
+    nxt = {"week": 1, "exercise": "L", "title": "CS223A lessons 1–8", "summary": "", "where": "lessons", "overdue": True}
+    items = today_items(db, 8, nxt)
+    assert items[0]["kind"] == "lesson" and items[0]["link"].startswith("/lessons/")
+    assert "· L:" not in " ".join(i["title"] for i in items)

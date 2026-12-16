@@ -39,12 +39,12 @@ def main() -> None:
                 "> If B is A turned 90° anticlockwise about z (seen from above), where does B's x-arrow point in A? "
                 "Type your answer — I'll wait.")
         if not prompt.startswith("Begin Lesson"):
-            # a reply to the learner's answer: show the scene's animation (not written in tests, so
-            # the app shows its placeholder)
+            # a reply to the learner's answer: show a scene whose file never exists (the real lesson files
+            # do, once the tutor has written them), so the app always shows its placeholder here
             text += ("\n\n> [!RUN] Now watch it\n"
                      "> Render the scene and compare it with your prediction.\n\n"
                      "```manim\n"
-                     '{"file": "lesson_02_elementary_rotations.py", "scene": "TurnAboutZ", '
+                     '{"file": "lesson_00_e2e_never_written.py", "scene": "TurnAboutZ", '
                      '"caption": "B turns about A\'s z axis"}\n'
                      "```")
     else:

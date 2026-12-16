@@ -214,6 +214,29 @@ def _run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
     return subprocess.run(cmd, **kw)
 
 
+def _has_pip(py: str) -> bool:
+    return subprocess.run([py, "-m", "pip", "--version"], capture_output=True).returncode == 0
+
+
+def pip_install_command(py: str) -> list[str]:
+    """`python -m pip install`, or `uv pip install --python …` for a uv-made venv (which has no pip)."""
+    if _has_pip(py):
+        return [py, "-m", "pip", "install"]
+    uv = shutil.which("uv")
+    return [uv, "pip", "install", "--python", py] if uv else [py, "-m", "pip", "install"]
+
+
+def install_hints(platform: str = sys.platform) -> dict[str, str]:
+    """What to install when a tool is missing, in this OS's words."""
+    if platform == "win32":
+        return {"git": "install Git for Windows", "ffmpeg": "install FFmpeg and put its bin folder on PATH",
+                "latex": "install MiKTeX (it brings latex and dvisvgm)", "dvisvgm": "install MiKTeX",
+                "fonts": "tlmgr install cm-super"}
+    apt = "sudo apt install texlive-latex-extra texlive-fonts-extra cm-super dvisvgm"
+    return {"git": "sudo apt install git", "ffmpeg": "sudo apt install ffmpeg",
+            "latex": apt, "dvisvgm": apt, "fonts": "sudo apt install cm-super"}
+
+
 def _check_latex_fonts() -> None:
     """ManimGL measures every Tex against a text-mode "0" set in T1-encoded Computer Modern. Without
     the cm-super fonts dvisvgm can't draw it, every Tex comes out empty and ManimGL stops with
@@ -229,7 +252,7 @@ def _check_latex_fonts() -> None:
         print("  ...  installing the cm-super fonts into MiKTeX (one-off, ~60 MB)")
         _run(["miktex", "packages", "install", "cm-super"])
     else:
-        print("  FAIL LaTeX's cm-super fonts are missing. Install them: tlmgr install cm-super")
+        print(f"  FAIL LaTeX's cm-super fonts are missing. Install them: {install_hints()['fonts']}")
 
 
 def _check_miktex_autoinstall() -> None:
@@ -250,8 +273,7 @@ def _check_miktex_autoinstall() -> None:
 def setup(ref: str = PINNED_REF, with_videos: bool = False) -> int:
     print("ManimGL (3Blue1Brown's manim)")
     missing = [t for t in ("git", "ffmpeg", "latex", "dvisvgm") if not shutil.which(t)]
-    hints = {"git": "install Git for Windows", "ffmpeg": "install FFmpeg and put its bin folder on PATH",
-             "latex": "install MiKTeX (it brings latex and dvisvgm)", "dvisvgm": "install MiKTeX"}
+    hints = install_hints()
     for t in missing:
         print(f"  FAIL {t} not found: {hints[t]}")
     if "git" in missing:
@@ -276,7 +298,7 @@ def setup(ref: str = PINNED_REF, with_videos: bool = False) -> int:
     # 2. installed into this Python, editable (so the source you read is the code that runs).
     # requirements.txt too: at fafa083 it lists `av`, which setup.cfg forgot.
     py = run_python()
-    if _run([py, "-m", "pip", "install", "--quiet", "-e", str(MANIM_DIR),
+    if _run([*pip_install_command(py), "--quiet", "-e", str(MANIM_DIR),
              "-r", str(MANIM_DIR / "requirements.txt")]).returncode:
         return 1
     print("  ok   manimgl installed")

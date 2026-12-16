@@ -117,3 +117,24 @@ def test_status_does_not_import_manimlib():
     assert set(st) >= {"installed", "version", "clone", "pinned", "on_pin", "tools", "smoke"}
     assert st["pinned"] == manim.PINNED_REF
     assert ("manimlib" in sys.modules) == before
+
+
+# --- Linux: uv venvs have no pip; hints name apt packages ---------------------------------------------
+def test_pip_command_uses_pip_when_the_python_has_it(monkeypatch):
+    from studio.services import manim as m
+    monkeypatch.setattr(m, "_has_pip", lambda py: True)
+    assert m.pip_install_command("/v/bin/python") == ["/v/bin/python", "-m", "pip", "install"]
+
+
+def test_pip_command_falls_back_to_uv_for_a_venv_without_pip(monkeypatch):
+    from studio.services import manim as m
+    monkeypatch.setattr(m, "_has_pip", lambda py: False)
+    monkeypatch.setattr(m.shutil, "which", lambda t: "/usr/bin/uv" if t == "uv" else None)
+    assert m.pip_install_command("/v/bin/python") == ["/usr/bin/uv", "pip", "install", "--python", "/v/bin/python"]
+
+
+def test_install_hints_name_apt_packages_on_linux(monkeypatch):
+    from studio.services import manim as m
+    h = m.install_hints("linux")
+    assert "apt install" in h["latex"] and "cm-super" in h["fonts"] and "MiKTeX" not in " ".join(h.values())
+    assert "MiKTeX" in m.install_hints("win32")["latex"]

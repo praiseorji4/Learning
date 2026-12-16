@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Start Robotics Study Studio with this repo's own Python (.venv), from anywhere.
+# Usage: ./studio            (opens http://127.0.0.1:8765)
+#        ./studio setup      ./studio setup manim      ./studio --help
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+if [ ! -x .venv/bin/python ]; then
+  echo "The project environment .venv was not found in $PWD."
+  echo 'Create it once with:  uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e ".[dev,studio]"'
+  exit 1
+fi
+# ROS's setup.bash puts its Python 3.14 packages on PYTHONPATH; they must not leak into this 3.12 venv.
+unset PYTHONPATH
+exec .venv/bin/python -m studio "$@"

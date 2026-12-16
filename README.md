@@ -89,6 +89,19 @@ custom_config.yml    ManimGL settings for this repo
 signbridge/          parallel Cyberwave track
 ```
 
+## Setup (Ubuntu laptop)
+```bash
+cd ~/Documents/Learning
+uv venv --python 3.12 .venv                                   # its own Python, never ROS's 3.14
+uv pip install --python .venv/bin/python -e ".[dev,studio]"
+(cd studio-ui && npm ci && npm run build)
+sudo apt install cm-super texlive-fonts-extra                 # once, for ManimGL's LaTeX
+./studio setup manim                                          # ManimGL, pinned; test render
+./studio                                                      # every day: opens http://127.0.0.1:8765
+env -u PYTHONPATH .venv/bin/python -m pytest                  # tests (ROS's PYTHONPATH breaks pytest)
+```
+`./studio` and `./manimgl` clear ROS's `PYTHONPATH` themselves.
+
 ## Setup (Windows laptop, Git Bash or PowerShell)
 ```bash
 python -m venv .venv
