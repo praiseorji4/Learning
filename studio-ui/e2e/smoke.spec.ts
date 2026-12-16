@@ -157,7 +157,8 @@ test("tutor answers with math and a clickable citation", async ({ page }) => {
   await expect(page.getByText("Hint 1.", { exact: false }).nth(1)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("This page hit an error")).toHaveCount(0);
   await shot(page, "tutor");
-  await page.getByRole("button", { name: /Craig §3.4, p. 81/ }).click();
+  // both answers cite §3.4; the second may still be streaming, so click the first answer's citation
+  await page.getByRole("button", { name: /Craig §3.4, p. 81/ }).first().click();
   await expect(page).toHaveURL(/\/read\/craig\?page=81/);
 });
 

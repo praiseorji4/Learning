@@ -54,11 +54,12 @@ def _split_row(line: str) -> list[str]:
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
-def progress_rows() -> dict[int, dict]:
+def progress_rows(path: Path | None = None) -> dict[int, dict]:
     """Rows of the main 12-week table keyed by week number, as {header: cell}."""
-    if not PROGRESS.exists():
+    path = path or PROGRESS
+    if not path.exists():
         return {}
-    lines = PROGRESS.read_text(encoding="utf-8").splitlines()
+    lines = path.read_text(encoding="utf-8").splitlines()
     rows: dict[int, dict] = {}
     header: list[str] | None = None
     for line in lines:
@@ -98,9 +99,10 @@ def signbridge_rows() -> list[dict]:
     return out
 
 
-def update_progress_row(n: int, updates: dict[str, str], apply: bool) -> dict:
+def update_progress_row(n: int, updates: dict[str, str], apply: bool, path: Path | None = None) -> dict:
     """Set cells (by header name) on week n's row. Returns {before, after, diff}; writes only if apply."""
-    text = PROGRESS.read_text(encoding="utf-8")
+    path = path or PROGRESS
+    text = path.read_text(encoding="utf-8")
     lines = text.splitlines(keepends=True)
     header = None
     for i, line in enumerate(lines):
@@ -121,7 +123,7 @@ def update_progress_row(n: int, updates: dict[str, str], apply: bool) -> dict:
             before = line
             if apply:
                 lines[i] = after
-                PROGRESS.write_text("".join(lines), encoding="utf-8")
+                path.write_text("".join(lines), encoding="utf-8")
             return {"before": before.rstrip("\n"), "after": after.rstrip("\n")}
     raise KeyError(f"week {n} row not found in PROGRESS.md")
 

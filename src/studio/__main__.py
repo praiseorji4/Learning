@@ -7,6 +7,8 @@
   python -m studio setup manim [--ref SHA] [--with-videos]
                               install 3Blue1Brown's ManimGL from a pinned clone in third_party/manim
   python -m studio index      (re)index the library PDFs
+  python -m studio sync push [--dry-run] | check | pull
+                              share the programme with the Command Center hub (see services/sync.py)
   python -m studio render-videos [--id ID ...] [--section 2.3] [--quality low|medium|high] [--force]
                               render the section videos in videos/ and join each into one file
 """
@@ -90,6 +92,9 @@ def main(argv=None) -> int:
     st.add_argument("--with-videos", action="store_true",
                     help="manim: also clone 3b1b/videos for study (CC BY-NC-SA, never commit it)")
     sub.add_parser("index")
+    sy = sub.add_parser("sync", help="share the programme with the Command Center hub")
+    sy.add_argument("action", choices=["push", "check", "pull"])
+    sy.add_argument("--dry-run", action="store_true")
     rv = sub.add_parser("render-videos")
     rv.add_argument("--id", action="append", help="a video id from videos/<book>/videos.yaml (repeatable)")
     rv.add_argument("--section", help="only the videos of this section, e.g. 2.3")
@@ -104,6 +109,10 @@ def main(argv=None) -> int:
         code = setup()
         print("Tip: for 3Blue1Brown's ManimGL (lesson animations) run:  studio setup manim")
         return code
+    if args.cmd == "sync":
+        from studio.services import sync
+
+        return sync.cli(args.action, dry_run=args.dry_run)
     if args.cmd == "index":
         return index()
     if args.cmd == "render-videos":

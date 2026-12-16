@@ -102,6 +102,14 @@ env -u PYTHONPATH .venv/bin/python -m pytest                  # tests (ROS's PYT
 ```
 `./studio` and `./manimgl` clear ROS's `PYTHONPATH` themselves.
 
+## Sharing with the Command Center hub
+The hub (hub.kaelithrg.com) carries the plan on the laptop and the phone. `./studio sync` connects the two, using the key in `~/Command_Center/.env`.
+- `./studio sync check` lists what is missing. Every unit needs an artifact, every paper needs its unit, why it is read there and what it feeds, and every lesson needs a pre-quiz.
+- `./studio sync push --dry-run` shows what would change on the hub. Without `--dry-run` it writes the weeks (as units), lessons and papers. Ticks, status and due dates set on the hub are kept.
+- `./studio sync pull` writes hub progress back into the Status column of `PROGRESS.md`, and logs lessons finished on the phone in each track's `lessons/progress.md`.
+
+Units of the other tracks live in `~/Command_Center/units/<track>/<id>.yaml`, in the same format as a `week.yaml`.
+
 ## Setup (Windows laptop, Git Bash or PowerShell)
 ```bash
 python -m venv .venv
