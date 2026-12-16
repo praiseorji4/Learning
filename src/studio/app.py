@@ -19,6 +19,7 @@ from studio.services.fk import FkWorker
 from studio.services.robot import RobotService
 from studio.services.tests_runner import TestRunner
 from studio.services.tutor import Tutor
+from studio.services.bridge import Bridge
 
 PUBLIC_PREFIXES = ("/api/public/",)  # open-source robot model files only
 
@@ -32,6 +33,7 @@ class Services:
     tutor: Tutor
     fk: FkWorker
     evals: EvalSessions
+    bridge: Bridge
 
 
 class SecurityMiddleware:
@@ -63,17 +65,22 @@ class SecurityMiddleware:
         await resp(scope, receive, send)
 
 
-def create_app(token: str | None = None, port: int = 8765, dev: bool = False, db_path=DB_PATH) -> FastAPI:
+def create_app(token: str | None = None, port: int = 8765, dev: bool = False, db_path=DB_PATH,
+               hub_factory=None, hub_interval: float = 30.0) -> FastAPI:
+    """hub_factory connects to the Command Center hub (see services/bridge.py). Without one, progress stays local."""
     token = token or secrets.token_urlsafe(24)
     bus = EventBus()
     db = DB(db_path)
     svc = Services(db=db, bus=bus, tests=TestRunner(db, bus), robot=RobotService(bus, load_settings),
-                   tutor=Tutor(db, bus), fk=FkWorker(), evals=EvalSessions(db))
+                   tutor=Tutor(db, bus), fk=FkWorker(), evals=EvalSessions(db),
+                   bridge=Bridge(db, hub_factory, interval=hub_interval))
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         bus.bind_loop(asyncio.get_running_loop())
+        svc.bridge.start()
         yield
+        svc.bridge.stop()
         svc.robot.disconnect()
         svc.fk.close()
         for w in list(svc.tests.watching()):

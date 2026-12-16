@@ -67,9 +67,12 @@ def serve(port: int, open_browser: bool, dev: bool) -> int:
     import uvicorn
 
     from studio.app import create_app
+    from studio.services.bridge import serve_hub_factory
 
-    app = create_app(token="dev" if dev else None, port=port, dev=dev)
+    hub = serve_hub_factory()
+    app = create_app(token="dev" if dev else None, port=port, dev=dev, hub_factory=hub)
     url = f"http://127.0.0.1:{port}/"
+    print("Progress syncs with the Command Center hub." if hub else "Progress stays on this laptop (no hub connection).")
     if open_browser:
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()
     print(f"Robotics Study Studio -> {url}  (Ctrl+C to stop)")

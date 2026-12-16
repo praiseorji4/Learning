@@ -110,6 +110,8 @@ The hub (hub.kaelithrg.com) carries the plan on the laptop and the phone. `./stu
 
 Units of the other tracks live in `~/Command_Center/units/<track>/<id>.yaml`, in the same format as a `week.yaml`.
 
+While `./studio` runs, exercise ticks, lesson status and pre-quiz guesses go to the hub and come back from it about every 30 seconds, so the phone and the laptop agree. Changes made offline wait in `.studio/studio.db` and go up once the hub answers. `STUDIO_HUB=off ./studio` keeps everything on the laptop.
+
 ## Setup (Windows laptop, Git Bash or PowerShell)
 ```bash
 python -m venv .venv

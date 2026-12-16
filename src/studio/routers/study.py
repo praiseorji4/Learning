@@ -63,7 +63,9 @@ def prequiz(tid: str, n: int, body: QuizBody, request: Request):
     if not les.get("prequiz"):
         raise HTTPException(404, f"lesson {n} has no pre-quiz")
     answers = (body.answers + [""] * len(les["prequiz"]))[:len(les["prequiz"])]
-    return study.mark(_db(request), "prequiz", f"{track.id}:{n}", "done", quiz=answers)
+    out = study.mark(_db(request), "prequiz", f"{track.id}:{n}", "done", quiz=answers)
+    request.app.state.svc.bridge.prequiz_changed(track.id, n, out["quiz"] or answers, out["updated"])
+    return out
 
 
 @router.get("/tracks/{tid}/lessons/{n}/progress-entry")

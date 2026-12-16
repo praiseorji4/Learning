@@ -104,12 +104,15 @@ def list_lessons(request: Request):
 
 
 # --- progress and conversations ------------------------------------------------------------------------
-def _set_state(db, track: Track, n: int, status: str | None = None, conv_id: str | None = None) -> None:
+def _set_state(db, track: Track, n: int, status: str | None = None, conv_id: str | None = None, bridge=None) -> None:
     cur = db.one("SELECT * FROM lesson_progress WHERE track=? AND n=?", (track.id, n)) or {}
+    at = now_iso()
     db.run("INSERT INTO lesson_progress(track, n, status, conv_id, updated) VALUES(?,?,?,?,?) "
            "ON CONFLICT(track, n) DO UPDATE SET status=excluded.status, conv_id=excluded.conv_id, "
            "updated=excluded.updated",
-           (track.id, n, status or cur.get("status") or "not started", conv_id or cur.get("conv_id"), now_iso()))
+           (track.id, n, status or cur.get("status") or "not started", conv_id or cur.get("conv_id"), at))
+    if bridge is not None and status and status != cur.get("status"):
+        bridge.lesson_changed(track.id, n, status, at)
 
 
 def _start(track: Track, n: int, request: Request):
@@ -125,7 +128,7 @@ def _start(track: Track, n: int, request: Request):
             pass
     conv = svc.tutor.create_conversation(track.week, f"Lesson {n} — {les['title']}", kind="lesson", lesson=n,
                                          track=track.id)
-    _set_state(svc.db, track, n, "in progress" if (st or {}).get("status") != "done" else "done", conv["id"])
+    _set_state(svc.db, track, n, "in progress" if (st or {}).get("status") != "done" else "done", conv["id"], svc.bridge)
     opening = (f"Begin Lesson {n}: {les['title']}. Start with Step 0 (the diagnostic): "
                + ("fold the 2 warm-up questions from the previous lesson in progress.md into it, and " if n > 1 else "")
                + "ask about what I covered for this lesson (the context file lists it), at most 3 questions in all. "
@@ -152,7 +155,7 @@ def _status(track: Track, n: int, body: StatusBody, request: Request):
     _lesson(track, n)
     if body.status not in STATUSES:
         raise HTTPException(400, f"status must be one of {STATUSES}")
-    _set_state(request.app.state.svc.db, track, n, body.status)
+    _set_state(request.app.state.svc.db, track, n, body.status, bridge=request.app.state.svc.bridge)
     return {"ok": True}
 
 

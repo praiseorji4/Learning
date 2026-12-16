@@ -61,10 +61,12 @@ class ExerciseState(BaseModel):
 @router.put("/weeks/{n}/exercises/{ex_id}")
 def set_exercise(n: int, ex_id: str, body: ExerciseState, request: Request):
     _check(n)
+    at = now_iso()
     _db(request).run(
         "INSERT INTO exercise_state(week, ex_id, done, updated) VALUES(?,?,?,?) "
         "ON CONFLICT(week, ex_id) DO UPDATE SET done=excluded.done, updated=excluded.updated",
-        (n, ex_id, int(body.done), now_iso()))
+        (n, ex_id, int(body.done), at))
+    request.app.state.svc.bridge.exercise_changed(n, ex_id, body.done, at)
     return {"ok": True}
 
 
