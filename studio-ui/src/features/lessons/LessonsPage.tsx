@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, CheckCircle2, CircleDashed, Clapperboard, Code2, Eye, FlaskConical, GraduationCap, Lightbulb, ListChecks, MessageSquareText, Play, PlayCircle, Puzzle, Shapes, Sigma, Stethoscope } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, CircleDashed, Clapperboard, Code2, Compass, Eye, FlaskConical, GraduationCap, Lightbulb, ListChecks, MessageSquareText, Play, PlayCircle, Puzzle, Shapes, Sigma, Stethoscope } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn, relTime } from "@/lib/utils";
 import { Badge, Button, Card, Loading, Progress } from "@/components/ui";
@@ -50,13 +50,18 @@ export function readingHref(r: Lesson["readings"][number]) {
 /** Link to a lesson: CS223A keeps its short /lessons/N links. */
 export const lessonHref = (track: string, n: number) => (track === "cs223a" ? `/lessons/${n}` : `/lessons/${track}/${n}`);
 
-const STEP_HELP: Record<string, { icon: typeof Shapes; text: string }> = {
+export const STEP_HELP: Record<string, { icon: typeof Shapes; text: string }> = {
   Diagnostic: { icon: Stethoscope, text: "≤3 questions on what you covered; what you know becomes a recap" },
   Picture: { icon: Shapes, text: "the idea in words, no notation yet" },
   Predict: { icon: Lightbulb, text: "you answer first; the tutor waits" },
   Run: { icon: Play, text: "read the code, then run it or render the animation" },
   Symbols: { icon: Sigma, text: "connect the picture to the slide notation" },
   Source: { icon: Code2, text: "find the manimlib lines that did what you saw" },
+  Docs: { icon: BookOpen, text: "find the docs section that explains what you saw" },
+  "Why here": { icon: Compass, text: "the question of the unit this paper answers" },
+  Read: { icon: BookOpen, text: "the key section: picture, then equation, then a tiny case" },
+  Explain: { icon: MessageSquareText, text: "you explain the method back in your own words" },
+  Implement: { icon: Code2, text: "agree what the unit exercise builds; you write it" },
   Check: { icon: FlaskConical, text: "asserts confirm it" },
   "Break it": { icon: Puzzle, text: "change one number, predict again" },
   Questions: { icon: MessageSquareText, text: "answers only after you try" },
@@ -70,7 +75,7 @@ const FLOW: { icon: typeof Shapes; label: string; time: string; text: string }[]
   { icon: GraduationCap, label: "Studio lesson", time: "20–40 min", text: "diagnose, then predict, run, break it" },
 ];
 
-const ABOUT: Record<string, React.ReactNode> = {
+export const ABOUT: Record<string, React.ReactNode> = {
   cs223a: (
     <>
       Week 1 foundation, Stanford CS223A. From Lesson 2 the visuals are 3Blue1Brown-style ManimGL animations: open them live (drag to orbit) or render them to a video right in the lesson.
@@ -79,6 +84,16 @@ const ABOUT: Record<string, React.ReactNode> = {
   manim: (
     <>
       A side track: learn 3Blue1Brown's own animation engine by reading its source in <code className="font-mono text-[12px]">third_party/manim</code>, building the frames, matrices and 3D views the CS223A lessons use.
+    </>
+  ),
+  mujoco: (
+    <>
+      The simulator the programme runs on, learned with the MuJoCo docs open and checked against your own maths. Lessons 1 and 2 are Sim Lab S0 and S1. Lesson 3 feeds units 1 and 2, lesson 4 feeds unit 3.
+    </>
+  ),
+  papers: (
+    <>
+      One paper per unit, read for the question that unit asks. Each lesson says why the paper is read there and which later unit it feeds.
     </>
   ),
 };

@@ -7,15 +7,18 @@ A lesson in lessons.yaml may carry:
     videos:   [video id, ...]                         from videos/<book>/videos.yaml
     readings: {book, ref, label, optional?}           a book section
               {lecture, from_min?, to_min?, label}    a lecture, or just the minutes that matter
+              {url, id?, label, optional?}            a web page (https only): the MuJoCo docs, an arXiv paper
 
 The transcripts have no timestamps, so lecture minutes are estimates (shown with "≈"): they were picked by
 locating the topic in the transcript and scaling its word position to the video's length.
 
 The study log is keyed by (kind, ref): kind is a book id ("craig", "mr"), "lecture" (ref "3" or
-"3:44-59"), "video" (ref = video id) or "prequiz" (ref "<track>:<n>").
+"3:44-59"), "video" (ref = video id), "link" (ref = the reading's id, or a short hash of its url) or
+"prequiz" (ref "<track>:<n>").
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 
@@ -65,6 +68,11 @@ def entries(db: DB, kind: str | None = None) -> list[dict]:
 
 
 # --- lecture segments --------------------------------------------------------------------------------------
+
+def link_ref(r: dict) -> str:
+    """The study-log ref of a web reading: its id, or a short hash of its url (refs are at most 40 characters)."""
+    return str(r.get("id") or "")[:40] or hashlib.sha1(r["url"].encode()).hexdigest()[:12]
+
 
 def lecture_ref(r: dict) -> str:
     """The study-log ref of a lecture reading: "3" for the whole lecture, "3:44-59" for some minutes."""
@@ -128,6 +136,12 @@ def unit(db: DB, track: Track, les: dict) -> dict:
             steps.append({"kind": "lecture", "ref": ref, "label": r["label"], **segment(r),
                           "optional": bool(r.get("optional")), "status": e["status"],
                           "takeaway": e["takeaway"], "confusion": e["confusion"]})
+        elif re.match(r"^https://[^\s\"'<>]+$", str(r.get("url") or "")):
+            ref = link_ref(r)
+            e = entry(db, "link", ref)
+            steps.append({"kind": "link", "ref": ref, "url": r["url"], "label": r.get("label") or r["url"],
+                          "optional": bool(r.get("optional")), "status": e["status"],
+                          "takeaway": e["takeaway"], "confusion": e["confusion"]})
     st = db.one("SELECT status FROM lesson_progress WHERE track=? AND n=?", (track.id, les["n"])) or {}
     steps.append({"kind": "lesson", "ref": f"{track.id}:{les['n']}", "label": f"Lesson {les['n']} with the tutor",
                   "status": "done" if st.get("status") == "done" else "todo"})
@@ -143,6 +157,8 @@ def _step_line(s: dict) -> str:
     elif s["kind"] == "lecture":
         mins = f" ≈{_clock(s['start_s'])}–{_clock(s['end_s'] or 0)}" if s["approx"] else " (whole lecture)"
         what = f"{s['label']}:{mins}" + (" [optional]" if s.get("optional") else "")
+    elif s["kind"] == "link":
+        what = f"{s['label']} ({s['url']})" + (" [optional]" if s.get("optional") else "")
     else:
         return ""
     line = f"- {what}: **{'covered' if s['status'] == 'done' else 'not covered yet'}**"

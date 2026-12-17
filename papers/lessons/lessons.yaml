@@ -1,0 +1,175 @@
+# Paper lessons: one paper per unit, read for the question that unit asks.
+# Used by Study Studio's Lessons page (track "papers") and pushed to the Command Center hub by `studio sync push`.
+# Every paper names:
+#   unit   the programme unit (weekNN) it serves
+#   why    the question it answers in that unit
+#   feeds  the later unit or goal that builds on it
+# `studio sync check` fails if any of the three is missing.
+# readings: {url, id?, label, optional?} for a web page or PDF, {book, ref, label} for a library book.
+# file: the lesson script, written by you during the session (like the CS223A lessons).
+lessons:
+  - n: 1
+    id: p01-mppi
+    title: MPPI
+    ref: Williams, Aldrich, Theodorou, Rehg, Boots, Information Theoretic MPC for Model-Based Reinforcement Learning
+    venue: ICRA 2017
+    unit: 3
+    why: Unit 3 builds PD with gravity compensation and OSC on the MuJoCo SO-101. MPPI is a third controller that needs no gradient, only rollouts of the same model.
+    feeds: TD-MPC2 in unit 9 plans with MPPI inside a learned model. Nav2 on Horizon runs MPPI too.
+    learn: Sample noisy control sequences around a plan, roll each one out, weight it by exp(−cost / λ) and move the plan toward the weighted noise. Then see why the temperature λ decides how greedy that average is.
+    file: lesson_01_mppi.py
+    prequiz:
+      - Hold the number of rollouts K fixed and raise λ from 0.1 to 10. What happens to the weights, and to the controller?
+      - Hold λ fixed and drop K from 1000 to 50. Does a swing-up still work? Does it get slower or noisier?
+      - Nav2 uses a 2.8 s horizon (56 steps × 0.05 s). What fails if the horizon is much shorter than the task needs?
+    readings:
+      - {label: "Williams et al. 2017, sections II to IV closely, skim the experiments (IEEE, search the title)", id: p01-paper, url: "https://ieeexplore.ieee.org/search/searchresult.jsp?queryText=Information%20Theoretic%20MPC%20for%20Model-Based%20Reinforcement%20Learning"}
+      - {label: "Nav2 MPPI controller docs (the same idea on Horizon)", id: p01-nav2, url: "https://docs.nav2.org/configuration/packages/configuring-mppic.html", optional: true}
+    check:
+      - Why weight every rollout by exp(−cost / λ) instead of picking the best one?
+      - What does Nav2's temperature 0.3 correspond to in your code, and what would you expect at 3.0?
+      - DAgger uses an expert next. What property must MPPI have to serve as that expert?
+
+  - n: 2
+    id: p02-dagger
+    title: DAgger
+    ref: Ross, Gordon, Bagnell, A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning
+    venue: AISTATS 2011
+    unit: 4
+    why: Unit 4 collects the teleop demos that units 5 to 8 train on. DAgger explains why a policy trained only on those demos drifts into states nobody demonstrated.
+    feeds: ACT in unit 5 answers the same compounding error a different way, with action chunks.
+    learn: Behaviour cloning makes small mistakes that take it to states the expert never visited, so errors add up over the episode. DAgger fixes the data, not the model. Run the learner, ask the expert what it would have done there, add those labels, retrain.
+    file: lesson_02_dagger.py
+    prequiz:
+      - A cloned policy is 99 % accurate per step. Over a 200-step episode, roughly how likely is it to stay on the demonstrated path?
+      - If you could ask the teleoperator for labels in any states you like, which states would you pick?
+    readings:
+      - {label: "Ross, Gordon, Bagnell 2011 (arXiv 1011.0686), sections 2 and 3", id: p02-paper, url: "https://arxiv.org/abs/1011.0686"}
+    check:
+      - Why does plain behaviour cloning's error grow faster than linearly with the horizon?
+      - What does DAgger change about the training data, and why does that bound the error?
+      - Your MPPI from unit 3 could act as the expert. What would one DAgger iteration look like with it?
+
+  - n: 3
+    id: p04-act
+    title: ACT
+    ref: Zhao, Kumar, Levine, Finn, Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware
+    venue: RSS 2023
+    unit: 5
+    why: Unit 5 trains ACT on your SO-101 demos. The paper says why predicting chunks of actions and a CVAE help on low-cost arms like yours.
+    feeds: The ACT vs SmolVLA comparison in unit 8 leans on its ablations.
+    learn: ACT predicts the next k actions at once and averages the overlapping chunks over time. Chunking cuts the number of decisions where errors can compound, and the CVAE copes with demos that do the same task in different ways.
+    file: lesson_03_act.py
+    prequiz:
+      - If the policy predicts 100 actions at a time and executes all of them, what goes wrong when the cube slips?
+      - Two demos grasp the cube from the left and from the right. What does a plain regression policy average them into?
+    readings:
+      - {label: "Zhao et al. 2023 (arXiv 2304.13705), sections III and IV and the ablations", id: p04-paper, url: "https://arxiv.org/abs/2304.13705"}
+      - {label: "Chi et al. 2023, Diffusion Policy (arXiv 2303.04137), the other answer to multimodal demos", id: p04-diffusion, url: "https://arxiv.org/abs/2303.04137", optional: true}
+    check:
+      - What does temporal ensembling do, and what does it cost in reaction time?
+      - Which ablation in the paper shows chunking matters most, and by how much?
+      - Name one failure of your unit 4 demos that ACT's design should absorb, and one it cannot.
+
+  - n: 4
+    id: p06-rt2-smolvla
+    title: RT-2 and SmolVLA
+    ref: Brohan et al., RT-2, and Shukor et al., SmolVLA
+    venue: CoRL 2023 and arXiv 2025
+    unit: 7
+    why: Unit 7 fine-tunes SmolVLA on the SO-101. RT-2 is where actions became tokens of a VLM, and SmolVLA is the small flow-matching descendant that fits a V100.
+    feeds: The ACT vs SmolVLA comparison in unit 8.
+    learn: RT-2 writes actions as text tokens and fine-tunes a big VLM on them. SmolVLA keeps a small VLM for understanding and adds a separate action expert that outputs a chunk by flow matching. Follow what each choice buys and what it costs.
+    file: lesson_04_rt2_smolvla.py
+    prequiz:
+      - RT-2 discretises each action dimension into 256 bins. What precision does that give a joint with a 270° range?
+      - Why might a 450M-parameter model fine-tune on a V100 when a 7B one will not?
+    readings:
+      - {label: "Brohan et al. 2023, RT-2 (arXiv 2307.15818), sections 1 to 3", id: p06-rt2, url: "https://arxiv.org/abs/2307.15818"}
+      - {label: "Shukor et al. 2025, SmolVLA (arXiv 2506.01844), all", id: p06-smolvla, url: "https://arxiv.org/abs/2506.01844"}
+    check:
+      - What does SmolVLA's action expert produce that RT-2's token head cannot?
+      - Where does SmolVLA save compute, layer by layer, compared with a full VLM?
+      - Which of SmolVLA's design choices do you expect to matter most on your 20 test positions?
+
+  - n: 5
+    id: p07-empirical-science
+    title: Robot learning as an empirical science
+    ref: Kress-Gazit et al., Robot Learning as an Empirical Science (best practices for policy evaluation)
+    venue: 2024
+    unit: 8
+    why: Unit 8 is a paired comparison of ACT and SmolVLA. This paper sets the bar for how such an evaluation is designed and reported.
+    feeds: Every result after it. Units 10 and 11 report their success rates with the same rigour.
+    learn: A success rate is an estimate with uncertainty. The paper asks you to fix the protocol before running, report failures as well as successes, and say how trials were chosen. Find it by its title.
+    file: lesson_05_evaluation.py
+    prequiz:
+      - ACT succeeds 14 of 20 times and SmolVLA 17 of 20. Is SmolVLA better? What would you need to say so?
+      - Why might reusing the same 20 positions for both policies change the answer?
+    readings:
+      - {label: "Kress-Gazit et al., search for the title on arXiv", id: p07-search, url: "https://arxiv.org/search/?query=Robot+Learning+as+an+Empirical+Science&searchtype=title"}
+    check:
+      - What is a paired design, and why does it need fewer trials than two separate samples?
+      - Which three things must your unit 8 report state before the first trial runs?
+      - Give one failure mode a success rate alone would hide.
+
+  - n: 6
+    id: p08-tdmpc2
+    title: TD-MPC2
+    ref: Hansen, Su, Wang, TD-MPC2, Scalable, Robust World Models for Continuous Control
+    venue: ICLR 2024
+    unit: 9
+    why: Unit 9 runs and breaks a world model. TD-MPC2 is the decoder-free one that plans with MPPI, so it closes the loop with unit 3.
+    feeds: SmolWAM in unit 10 adds a latent future head to a policy, the same idea inside a VLA.
+    learn: TD-MPC2 learns a latent dynamics model, a reward model and a value function, never reconstructing pixels. It plans with MPPI in that latent space and uses the value function past the horizon.
+    file: lesson_06_tdmpc2.py
+    prequiz:
+      - Without a decoder, what stops the latent model from collapsing to a constant?
+      - The planner's horizon is 3 steps. How can it still act well on a task that takes 500?
+    readings:
+      - {label: "Hansen, Su, Wang 2024 (arXiv 2310.16828), sections 2 to 4", id: p08-paper, url: "https://arxiv.org/abs/2310.16828"}
+    check:
+      - Which three losses train TD-MPC2, and what does each one teach the latent?
+      - How does its MPPI differ from the one you wrote in unit 3?
+      - What would you change to make it plan for the SO-101 instead of a benchmark task?
+
+  - n: 7
+    id: p09-smolwam
+    title: SmolWAM
+    ref: SmolWAM (model card and paper in the repository)
+    venue: 2026
+    unit: 10
+    why: Unit 10 reproduces SmolWAM on LIBERO under a fixed protocol. Read its recipe before measuring it.
+    feeds: Unit 11 runs a world-action model on the SO-101, paired against ACT and SmolVLA.
+    learn: SmolWAM predicts a latent future together with an action chunk. Find what the future head is trained against, what it adds at test time, and what the model card claims per LIBERO suite.
+    file: lesson_07_smolwam.py
+    prequiz:
+      - If the future head is dropped at test time, why train it at all?
+      - SmolWAM was trained on a Franka with two 256×256 cameras and delta actions. What breaks first on the SO-101?
+    readings:
+      - {label: "SmolWAM code and paper PDF (paper/smolwam.pdf)", id: p09-repo, url: "https://github.com/iitimii/SmolWAM"}
+      - {label: "SmolWAM model card", id: p09-card, url: "https://huggingface.co/timiiowolabi/SmolWAM"}
+    check:
+      - What is the latent future, and what supervises it?
+      - Which LIBERO suite do you expect to be hardest to reproduce, and why?
+      - Name two things that must change before SmolWAM can drive your arm.
+
+  - n: 8
+    id: p03-robocasa365
+    title: RoboCasa365
+    ref: RoboCasa365 (arXiv 2603.04356)
+    venue: arXiv 2026
+    unit: 12
+    why: Unit 12 puts the arm on a moving base and measures what base-pose error does to a fixed-mount policy. RoboCasa365 is the benchmark for exactly that setting.
+    feeds: The year goal, Horizon and the SO-101 running RoboCasa365 tasks.
+    learn: Read how scenes, tasks and success are specified, and which tasks a 5-joint arm on a mecanum base could attempt. Then pick one task to target.
+    file: lesson_08_robocasa365.py
+    prequiz:
+      - The base stops 2 cm from where it should. Which of your earlier policies would notice, and how?
+      - Which kitchen task looks easy in a video but is hard for a 5-joint arm?
+    readings:
+      - {label: "RoboCasa365 (arXiv 2603.04356), the task and scene sections", id: p03-paper, url: "https://arxiv.org/abs/2603.04356"}
+      - {label: "RoboCasa (arXiv 2406.02523), how scenes and tasks are specified", id: p03-robocasa, url: "https://arxiv.org/abs/2406.02523", optional: true}
+    check:
+      - How does RoboCasa365 define success for a task, and who checks it?
+      - Which task will you target first with Horizon and the SO-101, and why that one?
+      - What does the benchmark assume about the robot that Horizon does not meet?

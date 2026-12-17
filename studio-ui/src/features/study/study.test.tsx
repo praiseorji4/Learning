@@ -85,6 +85,27 @@ describe("study flow", () => {
     expect(onLecture).toHaveBeenCalledWith(expect.objectContaining({ lecture: 3, start_s: 2820 }));
   });
 
+  it("shows a web reading as a link that opens in a new tab and can be marked read", async () => {
+    const withLink: Unit = {
+      ...unit,
+      steps: [
+        { kind: "link", ref: "mj-overview", url: "https://mujoco.readthedocs.io/en/stable/overview.html", label: "MuJoCo Overview", optional: false, status: "todo", takeaway: "", confusion: "" },
+        unit.steps[unit.steps.length - 1],
+      ],
+    };
+    get.mockImplementation((path: string) => (path.endsWith("/unit") ? Promise.resolve(withLink) : Promise.resolve({ entries: [] })));
+    put.mockResolvedValue({});
+    wrap(<UnitChecklist track="mujoco" n={1} onLecture={() => {}} />);
+    const a = await screen.findByRole("link", { name: /MuJoCo Overview/ });
+    expect(a).toHaveAttribute("href", "https://mujoco.readthedocs.io/en/stable/overview.html");
+    expect(a).toHaveAttribute("target", "_blank");
+    expect(a).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    fireEvent.click(screen.getByRole("button", { name: "Mark MuJoCo Overview read" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: /Mark read/ }));
+    await waitFor(() => expect(put).toHaveBeenCalledWith("/api/study", expect.objectContaining({ kind: "link", ref: "mj-overview", status: "done" })));
+  });
+
   it("marks a Craig section read with a takeaway and a confusion", async () => {
     get.mockImplementation((path: string) => (path.endsWith("/unit") ? Promise.resolve(unit) : Promise.resolve({ entries: [] })));
     put.mockResolvedValue({});

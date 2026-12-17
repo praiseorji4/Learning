@@ -1,0 +1,82 @@
+# MuJoCo lessons: the simulator the programme runs on, from mjModel to dynamics, with the docs open.
+# Used by Study Studio's Lessons page (track "mujoco") and pushed to the Command Center hub by `studio sync push`.
+# Lessons 1 and 2 are Sim Lab's S0 and S1 (the week of 14 Dec), lesson 3 is S2 and lesson 4 is S3,
+# from ~/mobile_ws/src/research/sim_track/reading/README.md. Lesson 3 feeds units 1 and 2, lesson 4 feeds unit 3.
+# readings: {url, id?, label, optional?} for the MuJoCo docs, {book: mr, ref, label} for Modern Robotics.
+# file: the lesson script, written by you during the session.
+lessons:
+  - n: 1
+    unit: 1
+    title: Setup, and where things live
+    learn: Make a Python 3.12 uv project with MuJoCo 4.0.1 or later, kept apart from ROS's Python 3.14. Load the Menagerie SO-101, step it and open the viewer. Then sort what you see into mjModel (fixed) and mjData (changes every step).
+    file: lesson_01_setup.py
+    prequiz:
+      - Where do joint limits, body masses and actuator gains live, in mjModel or mjData?
+      - Where do joint positions, the contact list and control inputs live?
+      - Which MuJoCo version should you install, and why not 4.0.0?
+    readings:
+      - {label: "MuJoCo Overview (Introduction, Model elements, Clarifications)", id: mj-overview, url: "https://mujoco.readthedocs.io/en/stable/overview.html"}
+      - {label: "MuJoCo Python bindings (Basic usage, viewer)", id: mj-python, url: "https://mujoco.readthedocs.io/en/stable/python.html"}
+      - {label: "uv (Installation, Python versions, projects)", id: uv-docs, url: "https://docs.astral.sh/uv/getting-started/installation/"}
+      - {label: "Menagerie robotstudio_so101 README and CHANGELOG", id: menagerie-so101, url: "https://github.com/google-deepmind/mujoco_menagerie/tree/main/robotstudio_so101"}
+    check:
+      - Why does MuJoCo split mjModel and mjData, and why does that make many rollouts cheap?
+      - Why must this environment stay separate from ROS 2 Lyrical's Python?
+      - Which environment variable picks off-screen rendering on the laptop, and what is the slow fallback?
+
+  - n: 2
+    unit: 1
+    title: The mental model, mj_step stage by stage
+    learn: Write a tiny MJCF yourself (a floor, a box on a free joint, a hinge pendulum). Run the pipeline one stage at a time and print which fields of mjData change after each. Then load the SO-101 with fusestatic on and off.
+    file: lesson_02_pipeline.py
+    prequiz:
+      - A body with one free joint. What are nq and nv? Write your guess, then print both.
+      - Load the SO-101 Menagerie model with fusestatic on, then off. Which body names disappear? Will the total mass change?
+      - After calling only mj_kinematics, which of xpos, cinert, contact and qacc hold valid values?
+    readings:
+      - {label: "MuJoCo Computation (General framework, the simulation pipeline)", id: mj-computation, url: "https://mujoco.readthedocs.io/en/stable/computation/index.html"}
+      - {label: "MuJoCo Modeling (Kinematic tree, default classes, compiler)", id: mj-modeling, url: "https://mujoco.readthedocs.io/en/stable/modeling.html"}
+      - {label: "MuJoCo Programming (Simulation loop, URDF loading)", id: mj-programming, url: "https://mujoco.readthedocs.io/en/stable/programming/index.html"}
+      - {label: "XML reference (compiler, body, joint, inertial)", id: mj-xmlref, url: "https://mujoco.readthedocs.io/en/stable/XMLreference.html", optional: true}
+    check:
+      - Walk through the stages of mj_step and name one quantity computed in each.
+      - In which stage is the mass matrix computed, and by what algorithm?
+      - When do you NOT want fusestatic?
+
+  - n: 3
+    unit: 1
+    title: Rigid bodies and forward kinematics, three ways
+    learn: Compute the SO-101's gripper pose three ways and make them agree. Chain the URDF joint transforms by hand, use the product of exponentials, and read MuJoCo's xpos and xquat. This is the forward kinematics units 1 and 2 build on the real arm.
+    file: lesson_03_fk.py
+    prequiz:
+      - Two defining properties of a rotation matrix?
+      - Why can the 5-joint SO-101 not reach an arbitrary 6-D pose?
+      - A 2° zero error on shoulder_lift. Roughly how far off is the gripper at full reach?
+    readings:
+      - {book: mr, ref: "2", label: "Modern Robotics ch. 2 (2.1 to 2.3), configuration space"}
+      - {book: mr, ref: "3", label: "Modern Robotics ch. 3 (3.1 to 3.3), rigid-body motions and twists"}
+      - {book: mr, ref: "4", label: "Modern Robotics ch. 4 (4.1), product of exponentials"}
+      - {label: "URDF joint spec (origin, axis)", id: urdf-joint, url: "https://wiki.ros.org/urdf/XML/joint"}
+    check:
+      - Write the screw axis of a revolute joint with unit axis w through point q.
+      - Why does the product of exponentials need no frame on every link, while DH does?
+      - How is a URDF child frame obtained from its parent, in order?
+
+  - n: 4
+    unit: 3
+    title: Dynamics and integration, checked against MuJoCo
+    learn: Derive M(q), the Coriolis and gravity terms for a two-link arm by hand, then check them against mj_fullM and mj_inverse. Compare Euler, implicitfast and RK4 on energy drift. Unit 3's PD with gravity compensation and OSC use exactly these terms.
+    file: lesson_04_dynamics.py
+    prequiz:
+      - A pendulum with no damping, stepped with explicit Euler. Does its energy grow, shrink or stay the same?
+      - Which term of M(q)q̈ + C(q, q̇)q̇ + g(q) = τ does gravity compensation cancel?
+      - Where in mjData would you read the bias forces, Coriolis plus gravity?
+    readings:
+      - {book: mr, ref: "8", label: "Modern Robotics ch. 8 (8.1 to 8.3), dynamics of open chains"}
+      - {label: "MuJoCo Computation (Physics, Forward and Inverse dynamics, Numerical integration)", id: mj-dynamics, url: "https://mujoco.readthedocs.io/en/stable/computation/index.html"}
+      - {label: "MuJoCo API (mj_fullM, mj_inverse, mj_energyPos, mj_energyVel)", id: mj-api, url: "https://mujoco.readthedocs.io/en/stable/APIreference/APIfunctions.html"}
+      - {label: "MuJoCo changelog, 4.0.0 and 4.0.1", id: mj-changelog, url: "https://mujoco.readthedocs.io/en/latest/changelog.html", optional: true}
+    check:
+      - What is qfrc_bias, and in which stage is it computed?
+      - Your hand-derived M(q) disagrees with mj_fullM in one entry. Name two likely causes.
+      - Why does implicitfast keep a stiff position actuator stable where Euler does not?

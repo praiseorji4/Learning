@@ -1,6 +1,7 @@
 """Library: books from references/library.yaml, PDF outline/page-label index, page-text cache, transcripts."""
 from __future__ import annotations
 
+import copy
 import glob
 import html
 import json
@@ -17,8 +18,20 @@ LIB_CACHE = CACHE_DIR / "library"
 _lock = threading.Lock()
 
 
+_parsed: dict = {}  # path -> (mtime_ns, size, parsed yaml)
+
+
 def _load_yaml() -> dict:
-    return yaml.safe_load(LIB_YAML.read_text(encoding="utf-8")) if LIB_YAML.exists() else {"books": []}
+    """library.yaml, parsed once per change of the file. Each caller gets its own copy."""
+    if not LIB_YAML.exists():
+        return {"books": []}
+    st = LIB_YAML.stat()
+    key = (st.st_mtime_ns, st.st_size)
+    hit = _parsed.get(str(LIB_YAML))
+    if not hit or hit[0] != key:
+        hit = (key, yaml.safe_load(LIB_YAML.read_text(encoding="utf-8")))
+        _parsed[str(LIB_YAML)] = hit
+    return copy.deepcopy(hit[1])
 
 
 def resolve_file(pattern: str) -> Path | None:

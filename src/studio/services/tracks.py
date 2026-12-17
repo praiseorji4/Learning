@@ -39,6 +39,12 @@ TRACKS: dict[str, Track] = {
     "manim": Track("manim", "Learn ManimGL", "ManimGL", "3Blue1Brown's manim, read from its own source",
                    "learn_manim/lessons", None,
                    ("Picture", "Predict", "Run", "Source", "Check", "Break it", "Questions")),
+    "mujoco": Track("mujoco", "MuJoCo lessons", "MuJoCo", "The simulator, from mjModel to dynamics, with the docs open",
+                    "mujoco/lessons", None,
+                    ("Picture", "Predict", "Run", "Docs", "Check", "Break it", "Questions")),
+    "papers": Track("papers", "Paper lessons", "Paper", "One paper per unit, read for the question that unit asks",
+                    "papers/lessons", None,
+                    ("Why here", "Predict", "Read", "Explain", "Check", "Implement", "Questions")),
 }
 DEFAULT = "cs223a"
 

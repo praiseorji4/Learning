@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, CheckCircle2, Circle, Clapperboard, GraduationCap, ListChecks, PlayCircle, Square } from "lucide-react";
+import { BookOpen, CheckCircle2, Circle, Clapperboard, GraduationCap, Link2, ListChecks, PlayCircle, Square } from "lucide-react";
 import { api, errorText, fileUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Badge, Button, Callout, Dialog, Field, Progress, Textarea } from "@/components/ui";
@@ -42,6 +42,7 @@ export type UnitStep =
   | ({ kind: "video"; ref: string; label: string; video: SectionVideo } & Marked)
   | ({ kind: "book"; book: string; ref: string; label: string; page: number | null; optional: boolean } & Marked)
   | ({ kind: "lecture"; ref: string; label: string; lecture: number; start_s: number; end_s: number | null; approx: boolean; optional: boolean; video: { id: string; duration_s: number } | null } & Marked)
+  | ({ kind: "link"; ref: string; url: string; label: string; optional: boolean } & Marked)
   | ({ kind: "lesson"; ref: string; label: string } & Marked);
 
 export interface Unit {
@@ -279,7 +280,7 @@ function VideoWatched({ video }: { video: SectionVideo }) {
 }
 
 // --- a lesson's unit --------------------------------------------------------------------------------------
-const ICON = { prequiz: ListChecks, video: Clapperboard, book: BookOpen, lecture: PlayCircle, lesson: GraduationCap } as const;
+const ICON = { prequiz: ListChecks, video: Clapperboard, book: BookOpen, lecture: PlayCircle, link: Link2, lesson: GraduationCap } as const;
 
 /** The unit as a checklist, in study order, each with its action. */
 export function UnitChecklist({ track, n, onLecture }: { track: string; n: number; onLecture: (s: Extract<UnitStep, { kind: "lecture" }>) => void }) {
@@ -310,6 +311,8 @@ export function UnitChecklist({ track, n, onLecture }: { track: string; n: numbe
                   <button className="text-left text-accent hover:underline" onClick={() => setVideos([s.video])}>{s.label}</button>
                 ) : s.kind === "book" ? (
                   <Link to={`/read/${s.book}?page=${s.page ?? 1}`} className="text-accent hover:underline">{s.label}{s.page ? ` · p. ${s.page}` : ""}</Link>
+                ) : s.kind === "link" ? (
+                  <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">{s.label}</a>
                 ) : s.kind === "lecture" ? (
                   <button className="text-left text-accent hover:underline" onClick={() => onLecture(s)}>
                     {s.label} <span className="tabular text-ink2">· {segmentClock(s)}</span>
@@ -318,16 +321,16 @@ export function UnitChecklist({ track, n, onLecture }: { track: string; n: numbe
                   <span className="font-medium">{s.label}</span>
                 )}
                 {"optional" in s && s.optional && <Badge className="ml-1.5">optional</Badge>}
-                {(s.kind === "book" || s.kind === "lecture" || s.kind === "video") && s.confusion && <div className="mt-0.5 text-[11.5px] text-ink2">Confused by: {s.confusion}</div>}
+                {(s.kind === "book" || s.kind === "lecture" || s.kind === "video" || s.kind === "link") && s.confusion && <div className="mt-0.5 text-[11.5px] text-ink2">Confused by: {s.confusion}</div>}
               </div>
-              {(s.kind === "book" || s.kind === "lecture" || s.kind === "video") && (
+              {(s.kind === "book" || s.kind === "lecture" || s.kind === "video" || s.kind === "link") && (
                 <MarkButton
                   size="icon"
                   className="h-6 w-6"
                   kind={s.kind === "book" ? s.book : s.kind}
                   ref_={s.ref}
                   label={s.label}
-                  verb={s.kind === "book" ? "read" : "watched"}
+                  verb={s.kind === "book" || s.kind === "link" ? "read" : "watched"}
                   status={s.status}
                   takeaway={s.takeaway}
                   confusion={s.confusion}

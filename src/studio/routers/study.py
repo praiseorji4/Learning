@@ -35,8 +35,8 @@ class MarkBody(BaseModel):
 @router.put("/study")
 def mark(body: MarkBody, request: Request):
     books = {b["id"] for b in library.books()}
-    if body.kind not in books | {"lecture", "video"}:
-        raise HTTPException(400, f"unknown kind {body.kind!r}: a book id, 'lecture' or 'video'")
+    if body.kind not in books | {"lecture", "video", "link"}:
+        raise HTTPException(400, f"unknown kind {body.kind!r}: a book id, 'lecture', 'video' or 'link'")
     if not body.ref or len(body.ref) > 40:
         raise HTTPException(400, "ref must be a section, lecture or video id")
     try:

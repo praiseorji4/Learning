@@ -141,3 +141,34 @@ def test_only_top_level_scene_files_are_videos():
     assert videos.is_video_file(root / "craig" / "s2_3_mappings.py")
     assert not videos.is_video_file(root / "craig" / "_draft.py")
     assert not videos.is_video_file(root / "craig" / "media" / "x.py")
+
+
+# --- web readings (the MuJoCo docs, paper PDFs on arXiv) ------------------------------------------------------
+def _db_with(tmp_path):
+    from studio.db import DB
+    return DB(tmp_path / "s.db")
+
+
+LINK_LESSON = {"n": 1, "title": "Mental model", "prequiz": [], "readings": [
+    {"url": "https://mujoco.readthedocs.io/en/stable/overview.html", "id": "mj-overview", "label": "MuJoCo Overview"},
+    {"url": "javascript:alert(1)", "id": "bad", "label": "never shown"},
+    {"url": "https://arxiv.org/abs/2310.16828", "label": "TD-MPC2", "optional": True},
+]}
+
+
+def test_a_web_reading_is_a_link_step_that_can_be_marked_read(tmp_path):
+    db = _db_with(tmp_path)
+    track = SimpleNamespace(id="mujoco")
+    u = study.unit(db, track, LINK_LESSON)
+    links = [s for s in u["steps"] if s["kind"] == "link"]
+    assert [s["url"] for s in links] == ["https://mujoco.readthedocs.io/en/stable/overview.html", "https://arxiv.org/abs/2310.16828"]
+    assert links[0]["ref"] == "mj-overview" and links[0]["status"] == "todo" and links[0]["label"] == "MuJoCo Overview"
+    assert len(links[1]["ref"]) <= 40 and links[1]["optional"] is True
+    assert u["total"] == 1  # the optional one does not count
+    study.mark(db, "link", "mj-overview", "done", takeaway="mjModel is fixed, mjData changes")
+    u = study.unit(db, track, LINK_LESSON)
+    assert u["done"] == 1 and u["steps"][0]["takeaway"] == "mjModel is fixed, mjData changes"
+
+
+def test_the_study_api_accepts_link_readings(client):
+    assert client.put("/api/study", json={"kind": "link", "ref": "mj-overview"}).status_code == 200
