@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, BookOpen, CheckCircle2, CircleDashed, Clapperboard, Code2, Compass, Eye, FlaskConical, GraduationCap, Lightbulb, ListChecks, MessageSquareText, Play, PlayCircle, Puzzle, Shapes, Sigma, Stethoscope } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, CircleDashed, Clapperboard, Code2, Compass, Eye, FlaskConical, GraduationCap, Lightbulb, Link2, ListChecks, MessageSquareText, Play, PlayCircle, Puzzle, Shapes, Sigma, Stethoscope } from "lucide-react";
 import { api } from "@/lib/api";
 import { cn, relTime } from "@/lib/utils";
 import { Badge, Button, Card, Loading, Progress } from "@/components/ui";
@@ -11,7 +11,7 @@ export interface Lesson {
   learn: string;
   file: string;
   path: string;
-  readings: { book?: string; ref?: string; page?: number; lecture?: number; from_min?: number; to_min?: number; optional?: boolean; label: string }[];
+  readings: { book?: string; ref?: string; page?: number; url?: string; id?: string; lecture?: number; from_min?: number; to_min?: number; optional?: boolean; label: string }[];
   /** Steps of the unit done before the lesson (pre-quiz, videos, Craig, lecture minutes; optional ones excluded) */
   unit?: { done: number; total: number };
   /** Learn ManimGL: the manimlib files this lesson reads */
@@ -45,6 +45,21 @@ export interface LessonList {
 export function readingHref(r: Lesson["readings"][number]) {
   if (r.lecture) return `/lecture/${r.lecture}${r.from_min != null ? `?t=${Math.round(r.from_min * 60)}` : ""}`;
   return `/read/${r.book}?page=${r.page ?? 1}`;
+}
+
+/** One reading on the lesson list: web readings open in a new tab, books and lectures stay in Studio. */
+export function ReadingChip({ r }: { r: Lesson["readings"][number] }) {
+  const icon = r.lecture ? <PlayCircle className="h-3 w-3" /> : r.url ? <Link2 className="h-3 w-3" /> : <BookOpen className="h-3 w-3" />;
+  const badge = <Badge className="hover:bg-ink/10">{icon} {r.label}</Badge>;
+  if (r.url != null) {
+    if (!/^https:\/\//.test(r.url)) return badge;
+    return (
+      <a href={r.url} target="_blank" rel="noopener noreferrer">
+        {badge}
+      </a>
+    );
+  }
+  return <Link to={readingHref(r)}>{badge}</Link>;
 }
 
 /** Link to a lesson: CS223A keeps its short /lessons/N links. */
@@ -187,9 +202,7 @@ export default function LessonsPage() {
                 <div className="text-[13px] text-ink2">{l.learn}</div>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {l.readings.filter((r) => !r.optional).map((r, i) => (
-                    <Link key={i} to={readingHref(r)}>
-                      <Badge className="hover:bg-ink/10">{r.lecture ? <PlayCircle className="h-3 w-3" /> : <BookOpen className="h-3 w-3" />} {r.label}</Badge>
-                    </Link>
+                    <ReadingChip key={i} r={r} />
                   ))}
                   {l.file_exists && <Badge tone="good"><Eye className="h-3 w-3" /> {l.file}</Badge>}
                 </div>

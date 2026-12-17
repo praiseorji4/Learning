@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { Markdown } from "@/components/Markdown";
 import { col, fmtCell, frameR, mul, parseFigure, rot, transpose } from "./framesSpec";
 import { currentStep } from "./LessonView";
+import { ReadingChip } from "./LessonsPage";
 
 describe("frames figure maths", () => {
   it("columns of Rz(90) are B's axes in A", () => {
@@ -67,5 +68,37 @@ describe("step tracker", () => {
   it("finds the furthest step reached", () => {
     expect(currentStep(["## Step 1 · Picture …", "## Step 2 · Predict …"])).toBe(2);
     expect(currentStep(["no steps yet"])).toBe(0);
+  });
+});
+
+describe("reading chips on the lesson list", () => {
+  it("opens a web reading in a new tab, not the PDF reader", () => {
+    render(
+      <MemoryRouter>
+        <ReadingChip r={{ label: "MuJoCo Overview", id: "mj-overview", url: "https://mujoco.readthedocs.io/en/stable/overview.html" }} />
+      </MemoryRouter>,
+    );
+    const a = screen.getByRole("link", { name: /MuJoCo Overview/ });
+    expect(a.getAttribute("href")).toBe("https://mujoco.readthedocs.io/en/stable/overview.html");
+    expect(a.getAttribute("target")).toBe("_blank");
+    expect(a.getAttribute("rel")).toContain("noopener");
+  });
+
+  it("still sends a book reading to the reader", () => {
+    render(
+      <MemoryRouter>
+        <ReadingChip r={{ book: "mr", ref: "2", label: "Modern Robotics ch. 2" }} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: /Modern Robotics/ }).getAttribute("href")).toBe("/read/mr?page=1");
+  });
+
+  it("refuses a non-https web reading", () => {
+    render(
+      <MemoryRouter>
+        <ReadingChip r={{ label: "Bad", url: "javascript:alert(1)" }} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("link")).toBeNull();
   });
 });
