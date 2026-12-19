@@ -11,7 +11,7 @@ lessons:
   - n: 1
     id: p01-mppi
     title: MPPI
-    ref: Williams, Aldrich, Theodorou, Rehg, Boots, Information Theoretic MPC for Model-Based Reinforcement Learning
+    ref: Williams, Wagener, Goldfain, Drews, Rehg, Boots, Theodorou, Information Theoretic MPC for Model-Based Reinforcement Learning
     venue: ICRA 2017
     unit: 3
     why: Unit 3 builds PD with gravity compensation and OSC on the MuJoCo SO-101. MPPI is a third controller that needs no gradient, only rollouts of the same model.
@@ -23,7 +23,7 @@ lessons:
       - Hold λ fixed and drop K from 1000 to 50. Does a swing-up still work? Does it get slower or noisier?
       - Nav2 uses a 2.8 s horizon (56 steps × 0.05 s). What fails if the horizon is much shorter than the task needs?
     readings:
-      - {label: "Williams et al. 2017, sections II to IV closely, skim the experiments (IEEE, search the title)", id: p01-paper, url: "https://ieeexplore.ieee.org/search/searchresult.jsp?queryText=Information%20Theoretic%20MPC%20for%20Model-Based%20Reinforcement%20Learning"}
+      - {book: mppi, ref: "1", label: "Williams et al. 2017, sections II to IV closely, skim the experiments"}
       - {label: "Nav2 MPPI controller docs (the same idea on Horizon)", id: p01-nav2, url: "https://docs.nav2.org/configuration/packages/configuring-mppic.html", optional: true}
     check:
       - Why weight every rollout by exp(−cost / λ) instead of picking the best one?

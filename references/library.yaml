@@ -206,6 +206,7 @@ books:
   - {id: cs223a-sol4, title: "CS223A Homework 4 — Solutions", short: "HW 4 sol.", kind: solution, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/solution4.pdf}
   - {id: cs223a-sol5, title: "CS223A Homework 5 — Solutions", short: "HW 5 sol.", kind: solution, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/solution5.pdf}
   - {id: cs223a-sol6, title: "CS223A Homework 6 — Solutions", short: "HW 6 sol.", kind: solution, file: references/CS223A/IntroToRoboticsAllMaterials/IntroductionToRobotics/materials/aiircs223a/solution6.pdf}
+  - {id: mppi, title: "Information Theoretic MPC for Model-Based Reinforcement Learning (ICRA 2017)", short: "MPPI paper", author: "G. Williams, N. Wagener, B. Goldfain, P. Drews, J. M. Rehg, B. Boots, E. A. Theodorou", kind: paper, file: references/papers/williams2017-mppi-icra.pdf}
   - {id: paper-lidar-slam, title: "Real-time low-drift global optimization for dynamic scene LiDAR SLAM localization (IJRA 15(1), 2026)", short: "LiDAR SLAM paper", author: "P. Yang, J. Yu, P. Liu, W. Xia, Y. Dai", kind: paper, file: references/CS223A/Paper.pdf}
 
 # CS223A lecture transcripts (local HTML) and where to watch the videos.
