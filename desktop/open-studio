@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# The app-menu entry: make sure the login service runs, wait for it, then open Studio in its own window.
+set -uo pipefail
+URL="http://127.0.0.1:${STUDIO_PORT:-8765}/"
+up() { (exec 3<>"/dev/tcp/127.0.0.1/${STUDIO_PORT:-8765}") 2>/dev/null; }
+if ! up; then
+  systemctl --user start study-studio.service
+  for _ in $(seq 1 60); do up && break; sleep 0.5; done
+fi
+if ! up; then
+  notify-send "Study Studio" "It did not start. See: journalctl --user -u study-studio" 2>/dev/null || true
+  exit 1
+fi
+if command -v firefox >/dev/null; then exec firefox --new-window "$URL"; else exec xdg-open "$URL"; fi

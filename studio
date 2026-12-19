@@ -11,4 +11,12 @@ if [ ! -x .venv/bin/python ]; then
 fi
 # ROS's setup.bash puts its Python 3.14 packages on PYTHONPATH; they must not leak into this 3.12 venv.
 unset PYTHONPATH
+# Plain ./studio while Studio already runs (the login service, desktop/install.sh): open it, don't start a second.
+PORT="${STUDIO_PORT:-8765}"
+if [ $# -eq 0 ] && (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then
+  echo "Studio is already running (started at login). Opening http://127.0.0.1:$PORT/"
+  if [ -n "${STUDIO_OPEN:-}" ]; then $STUDIO_OPEN "http://127.0.0.1:$PORT/"   # tests
+  else xdg-open "http://127.0.0.1:$PORT/" >/dev/null 2>&1 & fi
+  exit 0
+fi
 exec .venv/bin/python -m studio "$@"
