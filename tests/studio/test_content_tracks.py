@@ -25,3 +25,16 @@ def test_the_whole_programme_passes_the_content_check():
     docs = sync.build_docs(REPO_ROOT, REPO_ROOT / "no-units-here", sync.studio_tracks(), sync.studio_track_units())
     assert sync.check_docs(docs) == []
     assert {d["unit"] for d in docs.values() if d.get("kind") == "paper"} == {3, 4, 5, 7, 8, 9, 10, 12}
+
+
+def test_cyberwave_is_a_lesson_track_built_from_docs_that_were_read():
+    t = tracks.get_track("cyberwave")
+    assert t.dir == "cyberwave/lessons"
+    assert (t.path / "TUTOR_PROMPT.md").exists() and (t.path / "progress.md").exists()
+    lessons = tracks.load_lessons(t)
+    assert [les["n"] for les in lessons] == [1, 2, 3]
+    for les in lessons:
+        assert les["file"].endswith(".py") and les["prequiz"] and les.get("check"), les["n"]
+        for r in les["readings"]:
+            # web readings only, each a docs page checked on 19 Dec (hello-robot is a 404, so it is not used)
+            assert r["url"].startswith("https://") and "hello-robot" not in r["url"], r

@@ -106,6 +106,11 @@ export const ABOUT: Record<string, React.ReactNode> = {
       The simulator the programme runs on, learned with the MuJoCo docs open and checked against your own maths. Lessons 1 and 2 are Sim Lab S0 and S1. Lesson 3 feeds units 1 and 2, lesson 4 feeds unit 3.
     </>
   ),
+  cyberwave: (
+    <>
+      The platform SignBridge runs on, learned with the Cyberwave docs open. Lessons 1 and 2 drive the SO-101 twin in the free playground and then in simulation. Lesson 3 pairs the Pi and moves the real arm, once it arrives.
+    </>
+  ),
   papers: (
     <>
       One paper per unit, read for the question that unit asks. Each lesson says why the paper is read there and which later unit it feeds.

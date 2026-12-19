@@ -1,0 +1,54 @@
+# Cyberwave lessons: the platform SignBridge runs on, from an API key to the real arm, with the docs open.
+# Used by Study Studio's Lessons page (track "cyberwave") and pushed to the Command Center hub by `studio sync push`.
+# Lesson 1 and 2 are hub item cw-lessons-c1c2 (due 22 Dec), lesson 2 feeds sb-twin-loop (27 Dec), lesson 3 waits for the arm.
+# Every reading is a docs.cyberwave.com page read on 19 Dec 2026. The docs are a private beta and change, so the page wins over this file.
+# file: the lesson script, written by you during the session.
+lessons:
+  - n: 1
+    title: Account, API key and the SO-101 twin in the playground
+    learn: Create an API key scoped to your workspace and keep it in ~/.config/signbridge/.env with chmod 600. Install the cyberwave package in a Python 3.10 or later project. Get the twin with cw.twin("the-robot-studio/so101"), call cw.affect("playground"), list the joints, read them, then set one joint in radians and one in degrees and watch the twin move in the dashboard.
+    file: lesson_01_playground.py
+    prequiz:
+      - Of playground, simulation and live, which one is billed, and which should you learn in?
+      - robot.joints.set("shoulder_pan", 0.785). Radians or degrees, and how many degrees is that?
+      - Where does the API key live, and why never in the script, the repo or a chat?
+    readings:
+      - {label: "Account and API keys (Create an API key, Environment variables)", id: cw-account, url: "https://docs.cyberwave.com/get-started/account"}
+      - {label: "Python SDK (Quick Start, Authentication, Affect, Joint Control)", id: cw-python-sdk, url: "https://docs.cyberwave.com/overview/tools/python-sdk"}
+    check:
+      - What is the difference between the asset id "the-robot-studio/so101" and a twin's UUID, and when would you pass twin_id instead?
+      - What does robot.joints.get() return with no arguments, and in which unit?
+      - The two docs pages name the token menu differently (Profile then Access, and Profile then API Tokens). Which one did your dashboard show?
+
+  - n: 2
+    title: Commands to motion on the twin, behind a confidence gate
+    learn: Turn each command (HOME, STOP, LEFT, RIGHT, GIVE) into a joint-space pose you choose, and check each pose's gripper position by hand with your Week 1 forward kinematics. Put the confidence gate in front of every motion command, and never in front of STOP. Run the fixed protocol in the playground first. Switch to cw.affect("simulation") only for the measured runs, since it starts a billed MuJoCo instance. Log every trial to manip.eval with env="twin", following signbridge/eval_protocol.md.
+    file: lesson_02_gate.py
+    prequiz:
+      - Why is STOP never gated? Compare the cost of a false STOP with the cost of a false GIVE.
+      - The docs show no Cartesian or named-pose call for the SO-101. How will you get HOME to a known gripper position?
+      - Which affect mode gives camera frames and depth, and what does it cost you?
+    readings:
+      - {label: "Python SDK (Affect Simulation vs Live Environment, Joint Control)", id: cw-python-sdk-affect, url: "https://docs.cyberwave.com/overview/tools/python-sdk"}
+      - {label: "Builders Starter Kit (4 System Design, 5 Designing Your Physical AI Agent)", id: cw-starter-kit, url: "https://docs.cyberwave.com/overview/starter-kit-builders"}
+    check:
+      - Define the false-action rate in your protocol. What counts as one trial, and what counts as a false action?
+      - Raise the gate's confidence threshold. Which way do success and false-action rate move, and why?
+      - What differs between a playground run and a simulation run that could change your measured success?
+
+  - n: 3
+    title: Edge Core on the Pi, calibration and the first live command
+    learn: Taught when the SO-101 arrives. Put a 64-bit OS on the Raspberry Pi 5, install Edge Core with the install script and pair it with sudo cyberwave pair. Calibrate the leader and then the follower in the dashboard. Then run the frozen lesson 2 script with cw.affect("live"), slowly, with your hand on the power switch, and compare twin and real on the same protocol.
+    file: lesson_03_live.py
+    prequiz:
+      - Why must the Pi run a 64-bit OS for Edge Core?
+      - Where is calibration done, and how do you redo it for one arm?
+      - What must stay identical between the twin runs and the live runs for the comparison to mean anything?
+    readings:
+      - {label: "Prepare your Raspberry Pi (Download and Flash, Wi-Fi, SSH)", id: cw-raspberry-pi, url: "https://docs.cyberwave.com/feature-reference/edge/raspberry-pi"}
+      - {label: "Edge Core overview (Use Cyberwave Edge with the CLI, Upgrading)", id: cw-edge, url: "https://docs.cyberwave.com/feature-reference/edge/overview"}
+      - {label: "Get started with the SO-101 arm (steps 1 to 4: twin, pair, calibrate, teleoperate)", id: cw-so101, url: "https://docs.cyberwave.com/tutorials/so101-teleop-dataset"}
+    check:
+      - What does cyberwave pair do, and why does it need sudo on Linux?
+      - Twin success is 18 of 20 and real success is 14 of 20 on the same clips. How do you report the gap, and why paired?
+      - Name three things you check before sending the first live command.
