@@ -1,4 +1,4 @@
-// One tutor-led lesson (CS223A or Learn ManimGL): the lesson conversation (left) and the lesson
+// One lesson. A guided lesson (with do steps, e.g. micro-ROS) is GuidedLesson. A tutor-led one (CS223A, Learn ManimGL) has the lesson conversation (left) and the lesson
 // workbench (right): the unit checklist (pre-quiz, section videos, Craig, lecture minutes), Run / Render, files.
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -16,6 +16,7 @@ import { LiveView, MessageView, useLive } from "@/features/tutor/Chat";
 import { lessonHref, type LessonList } from "./LessonsPage";
 import { MarkButton, UnitChecklist, segmentClock, type UnitStep } from "@/features/study/study";
 import { RenderError, RenderProgress, SceneVideo, useLiveWindow, useSceneRender, useScenes } from "./ManimBlock";
+import GuidedLesson from "./GuidedLesson";
 
 interface RunInfo {
   file: string;
@@ -309,6 +310,7 @@ export default function LessonView() {
   if (lessons.isLoading) return <Loading />;
   if (lessons.error) return <div className="p-8"><Callout tone="bad">{errorText(lessons.error)}</Callout></div>;
   if (!les || !t) return <div className="p-8"><Callout tone="bad">No lesson {n} in this track.</Callout></div>;
+  if (les.do?.length) return <GuidedLesson key={`${track}-${n}`} track={t} les={les} count={count} />;
   const running = !!live || !!conv.data?.running;
   const msgs = conv.data?.messages ?? [];
   const lessonFiles = (files.data?.entries ?? []).filter((f) => f.ext === ".py");

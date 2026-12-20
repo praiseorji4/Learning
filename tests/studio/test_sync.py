@@ -132,6 +132,29 @@ def test_lessons_from_every_track(repo, units):
     assert "lessons/papers-1" in docs
 
 
+def test_a_guided_lesson_carries_its_steps_answers_and_unit(repo, units):
+    put(repo, "microros/lessons/lessons.yaml", """
+        lessons:
+          - n: 1
+            title: hello
+            prequiz: ["Start number?"]
+            do:
+              - text: "Upload."
+                cmd: "pio run"
+                see: "SUCCESS"
+                if: [{you_see: "Failed", do: "Reset."}]
+            check: ["Why beep?"]
+            check_answers: ["Serial is busy."]
+            item: hw-microros-l1l2
+            reference: "~/robot/docs/microros_course.html, section 4"
+        """)
+    d = sync.build_docs(repo, units, {**TRACKS, "microros": "microros/lessons"})["lessons/microros-1"]
+    assert d["do"][0]["if"][0]["do"] == "Reset." and d["check_answers"] == ["Serial is busy."]
+    assert d["item"] == "hw-microros-l1l2" and d["reference"].startswith("~/robot")
+    plain = build(repo, units)["lessons/cs223a-1"]
+    assert not {"do", "check_answers", "item", "reference"} & set(plain)  # only when the lesson has them
+
+
 def test_a_paper_is_an_item_tied_to_its_unit(repo, units):
     docs = build(repo, units)
     p = docs["items/p01-mppi"]
@@ -247,6 +270,14 @@ def test_pull_logs_lessons_finished_on_the_phone(repo, units):
     assert "Takeaway: Curl = anticlockwise from the tip." in log and "Rz(90) x? — my answer: y" in log
     sync.pull(h, repo, TRACKS)
     assert (repo / "week01/lessons/progress.md").read_text().count("## Lesson 2 ") == 1
+
+
+def test_pull_logs_a_lesson_done_in_studio_or_on_the_phone_once(repo, units):
+    class H:
+        def list(self, coll):
+            return {} if coll == "items" else {"lessonlog/cs223a-2": {"track": "cs223a", "n": 2, "status": "done", "date": "2026-12-21",
+                                                                     "prequiz": ["x"], "checks": []}}
+    assert sync.pull(H(), repo, TRACKS) and not sync.pull(H(), repo, TRACKS)
 
 
 def test_cli_check_lists_problems_and_fails(repo, units, capsys):

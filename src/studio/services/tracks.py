@@ -3,6 +3,7 @@
   cs223a  CS223A rigid-body kinematics (week01/lessons): the Week 1 lessons
   manim   Learn ManimGL (learn_manim/lessons): 3Blue1Brown's manim, read from its source
   mujoco, papers, cyberwave: the simulator, one paper per unit, and the platform SignBridge runs on
+  microros: the Yahboom board's micro-ROS lessons, guided: each lesson's `do` steps are done on its own page
 
 A track folder holds lessons.yaml (the list), TUTOR_PROMPT.md (how to teach), progress.md (the tutor's
 memory) and the lesson_*.py / helpers.py files the tutor writes. The tutor can write only there.
@@ -46,6 +47,9 @@ TRACKS: dict[str, Track] = {
     "cyberwave": Track("cyberwave", "Cyberwave lessons", "Cyberwave", "The platform SignBridge runs on, from API key to the real arm",
                        "cyberwave/lessons", None,
                        ("Picture", "Predict", "Run", "Docs", "Check", "Break it", "Questions")),
+    "microros": Track("microros", "micro-ROS lessons", "micro-ROS", "The Yahboom board, from a counter to one wheel",
+                      "microros/lessons", None,
+                      ("Guess", "Do", "Answer", "What stuck")),
     "papers": Track("papers", "Paper lessons", "Paper", "One paper per unit, read for the question that unit asks",
                     "papers/lessons", None,
                     ("Why here", "Predict", "Read", "Explain", "Check", "Implement", "Questions")),

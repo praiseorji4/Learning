@@ -68,6 +68,29 @@ def prequiz(tid: str, n: int, body: QuizBody, request: Request):
     return out
 
 
+class LogBody(BaseModel):
+    checks: list[str] = []
+    takeaway: str = ""
+    confusion: str = ""
+
+
+@router.get("/tracks/{tid}/lessons/{n}/log")
+def lesson_log(tid: str, n: int, request: Request):
+    track = _track(tid)
+    return study.lesson_log(_db(request), track, _lesson(track, n))
+
+
+@router.post("/tracks/{tid}/lessons/{n}/log")
+def save_lesson_log(tid: str, n: int, body: LogBody, request: Request):
+    """A guided lesson's check answers and notes. They go to the hub beside the guesses."""
+    track = _track(tid)
+    les = _lesson(track, n)
+    out = study.save_lesson_log(_db(request), track, les, body.checks, body.takeaway, body.confusion)
+    checks = [{"q": q, "a": a} for q, a in zip(les.get("check") or [], out["quiz"] or [])]
+    request.app.state.svc.bridge.log_changed(track.id, n, checks, out["takeaway"], out["confusion"], out["updated"])
+    return study.lesson_log(_db(request), track, les)
+
+
 @router.get("/tracks/{tid}/lessons/{n}/progress-entry")
 def progress_entry(tid: str, n: int):
     track = _track(tid)

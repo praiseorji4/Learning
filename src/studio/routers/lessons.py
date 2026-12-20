@@ -87,12 +87,12 @@ def track_lessons(tid: str, request: Request):
     out = []
     for les in load_lessons(track):
         st = state.get(les["n"], {})
-        f = track.path / les["file"]
+        f = track.path / les["file"] if les.get("file") else None  # a guided lesson has no script
         u = study.unit(db, track, les)
         out.append({**les, "readings": _readings(les), "status": st.get("status") or "not started",
                     "unit": {"done": u["done"], "total": u["total"]},
                     "conv_id": st.get("conv_id"), "updated": st.get("updated"),
-                    "file_exists": f.exists(), "path": f"{track.dir}/{les['file']}"})
+                    "file_exists": bool(f and f.exists()), "path": f"{track.dir}/{les['file']}" if f else None})
     nxt = next((x["n"] for x in out if x["status"] != "done"), None)
     return {"track": _track_info(track), "lessons": out, "next": nxt,
             "helpers_exists": (track.path / "helpers.py").exists()}
@@ -152,10 +152,13 @@ class StatusBody(BaseModel):
 
 
 def _status(track: Track, n: int, body: StatusBody, request: Request):
-    _lesson(track, n)
+    les = _lesson(track, n)
     if body.status not in STATUSES:
         raise HTTPException(400, f"status must be one of {STATUSES}")
-    _set_state(request.app.state.svc.db, track, n, body.status, bridge=request.app.state.svc.bridge)
+    db = request.app.state.svc.db
+    _set_state(db, track, n, body.status, bridge=request.app.state.svc.bridge)
+    if body.status == "done" and les.get("do"):  # a guided lesson: no tutor writes its progress.md entry
+        study.write_progress_entry(db, track, les)
     return {"ok": True}
 
 

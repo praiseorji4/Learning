@@ -218,3 +218,36 @@ def has_progress_entry(track: Track, n: int) -> bool:
         return False
     text = re.sub(r"(?s)<!--.*?-->", "", p.read_text(encoding="utf-8"))  # the format example is in a comment
     return re.search(rf"(?mi)^#{{2,3}}\s*Lesson\s+{n}\b", text) is not None
+
+
+# --- guided lessons: the page is the lesson -------------------------------------------------------------------
+
+def lesson_log(db: DB, track: Track, les: dict) -> dict:
+    """A guided lesson's own record: the guesses, the check answers and the notes, as the page shows them."""
+    ref = f"{track.id}:{les['n']}"
+    pre, log = entry(db, "prequiz", ref), entry(db, "checks", ref)
+    times = [t for t in (pre["updated"], log["updated"]) if t]
+    return {"prequiz": pre["quiz"] or [], "checks": log["quiz"] or [], "takeaway": log["takeaway"],
+            "confusion": log["confusion"], "updated": max(times) if times else None}
+
+
+def save_lesson_log(db: DB, track: Track, les: dict, checks: list[str], takeaway: str, confusion: str) -> dict:
+    answers = (list(checks) + [""] * len(les.get("check") or []))[:len(les.get("check") or [])]
+    return mark(db, "checks", f"{track.id}:{les['n']}", "done", takeaway, confusion, quiz=answers)
+
+
+def write_progress_entry(db: DB, track: Track, les: dict) -> bool:
+    """Mark done on a guided lesson writes the progress.md entry the tutor would have written. Once only."""
+    from datetime import date
+
+    from studio.services.sync import _lesson_entry
+    if has_progress_entry(track, les["n"]):
+        return False
+    log = lesson_log(db, track, les)
+    checks = [{"q": q, "a": a} for q, a in zip(les.get("check") or [], log["checks"])]
+    p = track.path / "progress.md"
+    text = p.read_text(encoding="utf-8") if p.exists() else f"# {track.title} — progress log\n"
+    p.write_text(text.rstrip("\n") + "\n\n" + _lesson_entry(
+        {"n": les["n"], "date": date.today().isoformat(), "prequiz": log["prequiz"], "checks": checks,
+         "takeaway": log["takeaway"], "confusion": log["confusion"]}, les["title"], "in Studio"), encoding="utf-8")
+    return True

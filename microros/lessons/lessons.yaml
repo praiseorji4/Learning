@@ -1,0 +1,493 @@
+# micro-ROS lessons: the Yahboom board (ESP32-S3) from a counter to one wheel, on this laptop with ROS 2 Lyrical.
+# Used by Study Studio's Lessons page (track "microros") and pushed to the Command Center hub by `studio sync push`.
+# These lessons are guided. Each page holds everything needed to finish it with a terminal and the board.
+#   do:            the numbered steps. cmd is what to type, see is what you should see, if is what to do when you don't.
+#   check_answers: shown under "Compare with" only after you have saved your own answer.
+#   item:          the hub item the lesson belongs to.
+#   reference:     the longer explanation on the laptop, never needed to finish the lesson.
+# Firmware: ~/robot/firmware/microros_lessons, one program per lesson, picked with -DLESSON=n.
+lessons:
+  - n: 1
+    title: hello, one node that counts
+    item: hw-microros-l1l2
+    reference: "~/robot/docs/microros_course.html, sections 3 (bench set-up) and 4 (lesson 1)"
+    learn: >-
+      The board runs a tiny ROS 2 client. It cannot join the ROS network by itself, so a program on the laptop,
+      the micro-ROS agent, talks to it over the USB serial line and stands in for it on the network. Lesson 1 makes
+      one node with one publisher and one timer. Every second the timer publishes a number on /hello_count and adds
+      one, and the laptop reads it with ros2 topic echo. Before the first upload you back up the factory firmware,
+      so the board can always go back to how it came.
+    prequiz:
+      - The board has been counting before you start the agent. What number does /hello_count start at?
+      - With ARDUINO_USB_CDC_ON_BOOT=1, where would Serial send its bytes on this ESP32-S3 board?
+    do:
+      - text: >-
+          Open two terminals side by side. Terminal A runs the agent and nothing else. Terminal B is for everything
+          else. Only one program can use the serial port at a time, so whenever B uploads or backs up, the agent in A
+          must be stopped with Ctrl-C.
+      - text: In Terminal B, check the laptop is ready.
+        cmd: |
+          ros2 run micro_ros_agent micro_ros_agent --help | head -1
+          pio --version
+          id -nG | grep -wo dialout
+        see: |
+          Usage: 'micro_ros_agent <udp4|udp6|tcp4|tpc6|canfd|serial|multiserial|pseudoterminal> <<args>>'
+          PlatformIO Core, version 6.2.0
+          dialout
+        if:
+          - you_see: "Package 'micro_ros_agent' not found"
+            do: >-
+              This terminal has not loaded the agent. Open a new terminal and try again. If it still fails, the agent
+              is not built yet. Follow step L6 in ~/robot/SETUP.md, which builds it in about 10 minutes.
+          - you_see: "pio: command not found"
+            do: Run bash ~/robot/setup/setup_laptop.sh once. It installs PlatformIO and checks everything else.
+          - you_see: No dialout line
+            do: >-
+              Run sudo usermod -aG dialout $USER, then log out of Ubuntu and back in. A new terminal is not enough.
+      - text: >-
+          Plug the board's Serial USB-C (top left, not 5V OUT) into the laptop with a data cable, then find its port.
+        cmd: ls /dev/ttyUSB*
+        see: /dev/ttyUSB0
+        if:
+          - you_see: "ls: cannot access '/dev/ttyUSB*'"
+            do: >-
+              Many USB-C cables only charge. Try another cable, then another USB port. sudo dmesg | tail -5 should
+              say "cp210x converter now attached to ttyUSB0".
+          - you_see: /dev/ttyUSB1 instead, or as well
+            do: >-
+              Something else (the lidar's adapter, for example) took ttyUSB0. Unplug it, or use /dev/ttyUSB1 in every
+              command on this page.
+          - you_see: The board beeps again and again
+            do: >-
+              That is Yahboom's factory firmware, which beeps when it thinks the battery is low, and USB alone looks
+              like a flat battery. It is harmless. It stops once lesson 1 is on the board in step 6.
+      - text: >-
+          Back up the factory firmware, twice, with the agent stopped. Each read takes about a minute. The file stays
+          on the laptop, because git ignores .bin files.
+        cmd: |
+          mkdir -p ~/robot/vendor/yahboom && cd ~/robot/vendor/yahboom
+          esptool --chip esp32s3 --port /dev/ttyUSB0 -b 921600 read_flash 0 0x400000 yahboom_stock_4MB.bin
+          esptool --chip esp32s3 --port /dev/ttyUSB0 -b 921600 read_flash 0 0x400000 check.bin
+        see: |
+          Read 4194304 bytes at 0x00000000 in ... seconds ...
+          Hard resetting via RTS pin...
+          (once for each read)
+        if:
+          - you_see: "Failed to connect to ESP32-S3"
+            do: Hold BOOT, tap Reset, release BOOT, and run the command again.
+          - you_see: "could not open port, Permission denied, or port is busy"
+            do: >-
+              Another program has the port. Press Ctrl-C in Terminal A, and close any serial monitor. If nothing else
+              is running, go back to step 2 and check dialout.
+      - text: Check the copy. The size must be exact and the two hashes must match.
+        cmd: |
+          ls -l yahboom_stock_4MB.bin
+          sha256sum yahboom_stock_4MB.bin check.bin
+        see: |
+          ... 4194304 ... yahboom_stock_4MB.bin
+          <hash A>  yahboom_stock_4MB.bin
+          <hash A>  check.bin        (the same 64 characters)
+          Then run rm check.bin. To restore the factory firmware one day, run
+          esptool --chip esp32s3 --port /dev/ttyUSB0 write_flash 0 yahboom_stock_4MB.bin
+        if:
+          - you_see: Two different hashes
+            do: >-
+              One read was disturbed. Run the last read again (the check.bin line) and compare. Upload nothing until
+              two reads match.
+      - text: Build lesson 1 and upload it, agent still stopped.
+        cmd: |
+          cd ~/robot/firmware/microros_lessons
+          PLATFORMIO_BUILD_FLAGS="-DLESSON=1" pio run -e yahboom -t upload --upload-port /dev/ttyUSB0
+        see: |
+          [SUCCESS] Took ... seconds
+          The first build takes about 10 minutes (it builds micro-ROS), later ones under a minute.
+          Then the LED blinks slowly. The board is waiting for an agent.
+        if:
+          - you_see: "Failed to connect to ESP32-S3"
+            do: Hold BOOT, tap Reset, release BOOT, and upload again.
+          - you_see: "could not open port, or Permission denied"
+            do: The agent still has the port. Press Ctrl-C in Terminal A, then upload again.
+          - you_see: "Building micro-ROS dev dependencies ... penv/bin/activate"
+            do: Run bash ~/robot/setup/setup_laptop.sh again. It makes the PlatformIO link micro-ROS expects.
+      - text: In Terminal A, start the agent.
+        cmd: ros2 run micro_ros_agent micro_ros_agent serial --dev /dev/ttyUSB0 -b 921600 -v4
+        see: |
+          ... | TermiosAgentLinux.cpp | init | running... | fd: 3
+          then, within a few seconds, lines with create_client, establish_session,
+          create_participant, create_topic and create_publisher.
+          On the board, one short beep and a steady LED.
+        if:
+          - you_see: The LED keeps blinking slowly and the agent prints only "running..."
+            do: >-
+              Press Reset on the board once. Check the port name and that the speed is 921600 in both places.
+          - you_see: A fast blink and a long beep
+            do: >-
+              A set-up call failed. You have not changed the code yet, so upload again (step 6). If it repeats, run
+              the agent with -v6 and read the last request it printed.
+          - you_see: The board still beeps the way it did before step 6
+            do: The upload did not happen and the factory firmware is still running. Do step 6 again.
+      - text: In Terminal B, look at the node and its topic. Stop the echo with Ctrl-C.
+        cmd: |
+          ros2 node list
+          ros2 topic list
+          ros2 topic echo /hello_count
+        see: |
+          /lesson1_hello
+          /hello_count            (with /parameter_events and /rosout)
+          data: 23
+          ---
+          data: 24
+          ---                     (one a second, starting wherever the count has got to)
+        if:
+          - you_see: No /lesson1_hello and no /hello_count
+            do: >-
+              Run ros2 daemon stop and try again. Then run echo $ROS_DOMAIN_ID in both terminals. Both must be
+              empty or the same number.
+          - you_see: The topic is listed but echo prints nothing
+            do: Run ros2 topic info /hello_count. It should say Publisher count 1. If it says 0, press Reset.
+      - text: Measure the rate.
+        cmd: ros2 topic hz /hello_count
+        see: "average rate: 1.000 (then Ctrl-C)"
+      - text: >-
+          Break it, part 1. Open the lesson in VS Code. In src/lesson1_hello.cpp change RCL_MS_TO_NS(1000) to
+          RCL_MS_TO_NS(100) and predict the new rate. Stop the agent, upload (step 6), start the agent (step 7) and
+          measure (step 9). Then put 1000 back.
+        cmd: code ~/robot/firmware/microros_lessons
+        see: "VS Code opens the folder. After the upload, average rate: 10.0 or close to it."
+      - text: >-
+          Break it, part 2. With the echo from step 8 running, press Ctrl-C in Terminal A. The echo goes quiet. Start
+          the agent again. Lesson 1 does not come back by itself. Press Reset on the board and it connects. Lesson 4
+          fixes this.
+    check:
+      - Look at your guess about the starting number. What does the board really do before the agent answers, and why did your echo start where it did?
+      - Why does lesson 1 report a failed set-up call with a beep and a fast blink, instead of printing an error?
+      - Look at your guess about ARDUINO_USB_CDC_ON_BOOT=1. Where does Serial go with 1, and why does platformio.ini set 0?
+    check_answers:
+      - >-
+        The question has a trap. The board does not count before the agent. wait_for_agent() blinks slowly until the
+        agent answers, and only then does setup() create the node, set the count to 0 and start the timer. Echo shows
+        only messages published after it subscribes, so it starts at the number of seconds between the agent
+        connecting and you starting echo.
+      - >-
+        Serial carries micro-ROS's own bytes to the agent. Text printed there would corrupt that stream, so the LED and
+        the buzzer are the only free way to say a set-up call failed.
+      - >-
+        With 1, Serial becomes the ESP32-S3's own built-in USB (pins GPIO19 and GPIO20) instead of UART0. On this board
+        the Serial USB-C goes through the CP2102 chip to UART0, which the laptop sees as /dev/ttyUSB0. With 1 the
+        agent on /dev/ttyUSB0 would hear nothing and the LED would blink slowly forever. Uploads would still work,
+        because esptool talks to the chip's boot ROM, which always uses UART0.
+
+  - n: 2
+    title: listen, the laptop drives the board
+    item: hw-microros-l1l2
+    reference: "~/robot/docs/microros_course.html, section 5 (lesson 2)"
+    learn: >-
+      Subscriptions are the other direction. The board subscribes to /beep (how many milliseconds to sound the
+      buzzer) and /led (on or off), and the laptop publishes to them. The executor copies each arriving message into
+      a static variable and calls your callback with a pointer to it. Callbacks run one at a time inside spin_some, so
+      a slow callback holds up everything else. This is how /cmd_vel reaches the wheels in base_controller.
+    prequiz:
+      - You publish /beep at 2 Hz with data 50. What goes wrong if the callback uses delay(50)?
+      - The executor is made with room for 2 handles. What happens if you add a third subscription and change nothing else?
+    do:
+      - text: Stop the agent (Ctrl-C in Terminal A). In Terminal B, upload lesson 2.
+        cmd: |
+          cd ~/robot/firmware/microros_lessons
+          PLATFORMIO_BUILD_FLAGS="-DLESSON=2" pio run -e yahboom -t upload --upload-port /dev/ttyUSB0
+        see: "[SUCCESS], then the LED blinks slowly."
+        if:
+          - you_see: "could not open port, or Permission denied"
+            do: The agent still has the port. Press Ctrl-C in Terminal A, then upload again.
+          - you_see: "Failed to connect to ESP32-S3"
+            do: Hold BOOT, tap Reset, release BOOT, and upload again.
+      - text: In Terminal A, start the agent.
+        cmd: ros2 run micro_ros_agent micro_ros_agent serial --dev /dev/ttyUSB0 -b 921600 -v4
+        see: "create_subscriber lines in the agent, one short beep and a steady LED on the board."
+        if:
+          - you_see: The LED keeps blinking slowly
+            do: Press Reset on the board once, and check the port name and the speed 921600.
+      - text: In Terminal B, sound the buzzer once for 0.2 s.
+        cmd: 'ros2 topic pub --once /beep std_msgs/msg/UInt16 "{data: 200}"'
+        see: "publisher: beginning loop, publishing #1: std_msgs.msg.UInt16(data=200), and a short beep."
+        if:
+          - you_see: "Waiting for at least 1 matching subscription(s)..."
+            do: >-
+              The board is not connected. Check the LED is steady and that ros2 node list shows /lesson2_listen.
+      - text: Switch the LED off, then on again.
+        cmd: |
+          ros2 topic pub --once /led std_msgs/msg/Bool "{data: false}"
+          ros2 topic pub --once /led std_msgs/msg/Bool "{data: true}"
+        see: The LED goes off, then on.
+      - text: Chirp twice a second. Stop it with Ctrl-C.
+        cmd: 'ros2 topic pub -r 2 /beep std_msgs/msg/UInt16 "{data: 50}"'
+        see: A short chirp twice a second until you press Ctrl-C.
+      - text: See who listens on /beep.
+        cmd: ros2 topic info /beep
+        see: |
+          Type: std_msgs/msg/UInt16
+          Publisher count: 0
+          Subscription count: 1      (the board)
+      - text: >-
+          Break it. In src/lesson2_listen.cpp add a third subscription, /beep_twice of type std_msgs/Bool, that beeps
+          twice. Copy the pattern of led_sub. You need a static rcl_subscription_t, a static std_msgs__msg__Bool, a
+          callback, rclc_subscription_init_default and rclc_executor_add_subscription. Leave the handle count at 2.
+          Predict what the board does, then upload (step 1) and start the agent (step 2).
+        cmd: code ~/robot/firmware/microros_lessons/src/lesson2_listen.cpp
+        see: "After the upload and the agent, a fast blink and a long beep."
+        if:
+          - you_see: The build fails
+            do: >-
+              Read the first error line. The usual ones are a missing #include <std_msgs/msg/bool.h> (lesson 2
+              already has it), a callback with the wrong signature (it must be void name(const void *msgin)), or a
+              name used before it is declared.
+          - you_see: It works with no fast blink
+            do: >-
+              Check the handle count in rclc_executor_init is still 2 and that the third rclc_executor_add_subscription
+              is inside RCCHECK.
+      - text: >-
+          Fix it. Raise the handle count in rclc_executor_init to 3, upload and start the agent again. Then try it.
+        cmd: 'ros2 topic pub --once /beep_twice std_msgs/msg/Bool "{data: true}"'
+        see: Two beeps, and /beep and /led still work.
+    check:
+      - Look at your guess about delay(50). What really goes wrong, and how does the lesson avoid it?
+      - What did the board do when the third subscription had no handle, and why?
+      - What is the difference between ON_NEW_DATA and ALWAYS when you add a subscription?
+    check_answers:
+      - >-
+        Callbacks run inside spin_some one at a time, so delay(50) freezes the executor for 50 ms per message. Nothing
+        else runs then. /led messages wait, and the board cannot answer the agent. At 2 Hz that is 100 ms in every
+        second, which you may not notice. At 20 Hz it is the whole second, and messages arrive late or are lost. The
+        lesson sets beep_until_ms instead and lets loop() switch the buzzer off.
+      - >-
+        A fast blink and a long beep. rclc_executor_init reserves exactly as many handles as you ask for, one per
+        timer or subscription. The third rclc_executor_add_subscription has no room and returns an error, and RCCHECK
+        stops the board.
+      - >-
+        ON_NEW_DATA calls the callback only when a message has arrived. ALWAYS calls it on every spin, with msgin NULL
+        when nothing came, so an ALWAYS callback must check for NULL.
+
+  - n: 3
+    title: sense, real measurements and the two kinds of QoS
+    item: hw-microros-l3l4
+    reference: "~/robot/docs/microros_course.html, section 6 (lesson 3)"
+    learn: >-
+      The board publishes its battery voltage and the state of its KEY1 button. The voltage is a stream, so it is
+      published best effort, where losing one reading does not matter because the next replaces it. The button is an
+      event, so it is published reliable, where the agent confirms every message. A reliable subscriber gets nothing
+      from a best-effort publisher. One 50 ms timer does both jobs at two rates.
+    prequiz:
+      - On USB power alone, about what voltage will /lesson/battery_v report?
+      - Which of the two topics should be reliable, the voltage or the button, and why?
+    do:
+      - text: Stop the agent (Ctrl-C in Terminal A). In Terminal B, upload lesson 3.
+        cmd: |
+          cd ~/robot/firmware/microros_lessons
+          PLATFORMIO_BUILD_FLAGS="-DLESSON=3" pio run -e yahboom -t upload --upload-port /dev/ttyUSB0
+        see: "[SUCCESS], then the LED blinks slowly."
+        if:
+          - you_see: "could not open port, or Permission denied"
+            do: The agent still has the port. Press Ctrl-C in Terminal A, then upload again.
+          - you_see: "Failed to connect to ESP32-S3"
+            do: Hold BOOT, tap Reset, release BOOT, and upload again.
+      - text: In Terminal A, start the agent.
+        cmd: ros2 run micro_ros_agent micro_ros_agent serial --dev /dev/ttyUSB0 -b 921600 -v4
+        see: One short beep and a steady LED.
+        if:
+          - you_see: The LED keeps blinking slowly
+            do: Press Reset on the board once, and check the port name and the speed 921600.
+      - text: Read the voltage. Ctrl-C to stop.
+        cmd: ros2 topic echo /lesson/battery_v
+        see: "data: 4.9 or so on USB alone, about 12 with 12 V on the T-plug. Two a second."
+        if:
+          - you_see: Nothing at all
+            do: Try ros2 topic echo --qos-reliability best_effort /lesson/battery_v.
+      - text: Watch the button. Press and release KEY1 (not RST).
+        cmd: ros2 topic echo /lesson/key1
+        see: "data: true when you press, data: false when you let go. Nothing in between."
+      - text: Compare the two publishers' QoS.
+        cmd: |
+          ros2 topic info -v /lesson/battery_v | grep Reliability
+          ros2 topic info -v /lesson/key1 | grep Reliability
+        see: |
+          Reliability: BEST_EFFORT     (the voltage)
+          Reliability: RELIABLE        (the button)
+          (each may appear twice, once for the board and once for an echo still running)
+      - text: Ask for the voltage reliably, which the publisher cannot give. Ctrl-C after a few seconds.
+        cmd: ros2 topic echo --qos-reliability reliable /lesson/battery_v
+        see: |
+          No data. A warning that the publisher offers incompatible QoS and no messages will be
+          received from it. Last incompatible policy RELIABILITY.
+      - text: Measure the voltage rate.
+        cmd: ros2 topic hz /lesson/battery_v
+        see: "average rate: 2.000"
+      - text: >-
+          Break it. In src/lesson3_sense.cpp the 50 ms timer publishes the voltage when tick % 10 == 0. Work out the
+          number that gives 10 Hz, change it, upload, start the agent, and measure again.
+        cmd: code ~/robot/firmware/microros_lessons/src/lesson3_sense.cpp
+        see: "average rate: 10.000 after the change."
+    check:
+      - Why is the voltage best effort and the button reliable?
+      - What happened when you asked for the voltage with --qos-reliability reliable, and why?
+      - What number did you use for 10 Hz, and why that one?
+    check_answers:
+      - >-
+        The voltage is a stream. If one reading is lost, the next one replaces it half a second later. A button press
+        is an event, and if it is lost nobody ever learns it happened. Reliable costs a reply from the agent for each
+        message on the serial line, so it is kept for messages that must arrive.
+      - >-
+        No data, and a warning about incompatible QoS. A reliable subscriber asks for a promise of delivery that a
+        best-effort publisher cannot make, so DDS does not connect them. The other way round works, since a
+        best-effort subscriber accepts what a reliable publisher sends.
+      - >-
+        2. The timer fires every 50 ms, which is 20 Hz. Publishing on every second tick gives 10 Hz.
+
+  - n: 4
+    title: survive, reconnect, the computer's clock, and a string
+    item: hw-microros-l3l4
+    reference: "~/robot/docs/microros_course.html, section 7 (lesson 4)"
+    learn: >-
+      Lessons 1 to 3 stop working when the agent restarts. Lesson 4 uses the pattern every real micro-ROS robot uses, a
+      small state machine. WAITING pings the agent twice a second. AVAILABLE creates the node and publisher. CONNECTED
+      runs the executor and keeps pinging. DISCONNECTED destroys everything and goes back to WAITING. Once per
+      connection it also asks the agent for the computer's clock, so its messages carry real time stamps, and it puts
+      a fixed string in the message's frame_id.
+    prequiz:
+      - You stop the agent while lesson 4 runs. What will the LED do, and will /lesson/heartbeat come back by itself when the agent restarts?
+      - Without the time sync, what would stamp.sec show?
+    do:
+      - text: Stop the agent (Ctrl-C in Terminal A). In Terminal B, upload lesson 4.
+        cmd: |
+          cd ~/robot/firmware/microros_lessons
+          PLATFORMIO_BUILD_FLAGS="-DLESSON=4" pio run -e yahboom -t upload --upload-port /dev/ttyUSB0
+        see: "[SUCCESS], then the LED blinks slowly."
+        if:
+          - you_see: "could not open port, or Permission denied"
+            do: The agent still has the port. Press Ctrl-C in Terminal A, then upload again.
+          - you_see: "Failed to connect to ESP32-S3"
+            do: Hold BOOT, tap Reset, release BOOT, and upload again.
+      - text: In Terminal A, start the agent.
+        cmd: ros2 run micro_ros_agent micro_ros_agent serial --dev /dev/ttyUSB0 -b 921600 -v4
+        see: One short beep and a steady LED.
+      - text: In Terminal B, watch the heartbeat and leave it running.
+        cmd: ros2 topic echo /lesson/heartbeat
+        see: |
+          stamp:
+            sec: 1797760000      (a big number, the computer's clock)
+            nanosec: 400112000
+          frame_id: lesson4
+          ---                    (five a second)
+      - text: Open a third terminal, C, and compare the stamp with the laptop's clock.
+        cmd: ros2 topic echo --once /lesson/heartbeat | grep sec; date +%s
+        see: The sec value and the date +%s value are the same, or one apart.
+      - text: Press Ctrl-C in Terminal A to stop the agent. Watch the board and Terminal B.
+        see: The LED goes to a slow blink, with one 0.2 s beep, and the echo in B goes quiet.
+      - text: Start the agent again in Terminal A.
+        cmd: ros2 run micro_ros_agent micro_ros_agent serial --dev /dev/ttyUSB0 -b 921600 -v4
+        see: A short beep, a steady LED, and the echo in B carries on by itself.
+        if:
+          - you_see: The board reconnects but the echo in B stays quiet
+            do: Press Ctrl-C in B and start the echo again. If that fails too, run ros2 daemon stop first.
+      - text: >-
+          Unplug the USB cable for 5 s and plug it back. On USB power alone the board switches off, then starts again
+          and waits for the agent.
+        see: >-
+          The board comes back to a steady LED, by itself or after you start the agent again in Terminal A.
+        if:
+          - you_see: The agent in A printed errors or exited
+            do: Start it again with the command from step 6.
+    check:
+      - Look at your guess about stopping the agent. Why must the board destroy and recreate its entities when the agent comes back?
+      - What does rmw_uros_sync_session() do, and what would go wrong without it?
+      - Why is frame_id pointed at a static const char array and not at a local one?
+    check_answers:
+      - >-
+        The agent holds the board's node and publisher for it on the ROS network. When the agent restarts it forgets
+        them, so the board's handles point at nothing. The board must build them again. destroy_entities() sets a zero
+        timeout first so it does not wait for replies from an agent that is gone.
+      - >-
+        It asks the agent for the computer's time once per connection and keeps the difference. rmw_uros_epoch_nanos()
+        then gives the computer's time. Without it the stamps count from when the board booted, which reads as a date
+        in 1970. RViz, TF and Nav2 compare stamps from different nodes and would drop or misorder the messages.
+      - >-
+        A string field is just a pointer, a size and a capacity, and micro-ROS never allocates memory while running.
+        The pointer must stay valid for every publish. A local array disappears when its function returns, and a
+        static one lives for the whole run.
+
+  - n: 5
+    title: one wheel, a message turns a motor
+    item: hw-microros-l5-base
+    reference: "~/robot/docs/microros_course.html, section 8 (lesson 5)"
+    learn: >-
+      A number on /lesson/duty, from -1 to 1, sets one motor's speed and direction. The motor's encoder comes back as
+      a count on /lesson/counts, ten times a second. A watchdog stops the motor if no command has arrived for one
+      second, so a crashed laptop or a pulled cable can never leave the robot driving. The counts you measure here
+      become real numbers in base_controller's config.h.
+    prequiz:
+      - You publish duty 0.3 five times a second, then press Ctrl-C. How long until the wheel stops, and what stops it?
+      - You turn the wheel once by hand. About how much will /lesson/counts change?
+    do:
+      - text: >-
+          Safety first. Plug one JGB37-520 motor into socket M1. Power the board with 8.4 to 12 V on the T-plug,
+          because USB alone cannot turn a motor. Hold the motor or prop it so the wheel is in the air.
+      - text: Stop the agent (Ctrl-C in Terminal A). In Terminal B, upload lesson 5.
+        cmd: |
+          cd ~/robot/firmware/microros_lessons
+          PLATFORMIO_BUILD_FLAGS="-DLESSON=5" pio run -e yahboom -t upload --upload-port /dev/ttyUSB0
+        see: "[SUCCESS], then the LED blinks slowly."
+        if:
+          - you_see: "could not open port, or Permission denied"
+            do: The agent still has the port. Press Ctrl-C in Terminal A, then upload again.
+          - you_see: "Failed to connect to ESP32-S3"
+            do: Hold BOOT, tap Reset, release BOOT, and upload again.
+      - text: In Terminal A, start the agent.
+        cmd: ros2 run micro_ros_agent micro_ros_agent serial --dev /dev/ttyUSB0 -b 921600 -v4
+        see: One short beep and a steady LED.
+      - text: In Terminal B, watch the counts, and turn the wheel a little by hand.
+        cmd: ros2 topic echo /lesson/counts
+        see: "data: 0 ten times a second, changing as you turn the wheel."
+      - text: In Terminal C, drive the wheel forward. Then press Ctrl-C and count the time until it stops.
+        cmd: 'ros2 topic pub -r 5 /lesson/duty std_msgs/msg/Float32 "{data: 0.3}"'
+        see: The wheel turns and the counts climb. After Ctrl-C it stops within a second.
+        if:
+          - you_see: The wheel does not move
+            do: >-
+              Check the T-plug has power and the board's own switch is ON. Try data 0.5, since a stiff gearbox needs
+              more to start.
+          - you_see: The counts go down instead of up
+            do: Write it down. The motor or the encoder is wired the other way, which base_controller has to know.
+      - text: Drive it the other way, then Ctrl-C.
+        cmd: 'ros2 topic pub -r 5 /lesson/duty std_msgs/msg/Float32 "{data: -0.3}"'
+        see: The wheel turns the other way and the counts fall.
+      - text: >-
+          Measure counts per wheel turn. Note the count, turn the wheel by hand exactly once, and note it again. This
+          lesson counts both edges of one encoder channel, so double the difference to get base_controller's number,
+          which counts the edges of both channels. Compare it with COUNTS_PER_WHEEL_REV = 11 x 4 x 30 = 1320 in
+          config.h, which is only a guess. Your number belongs there.
+        cmd: ros2 topic echo --once /lesson/counts
+        see: "data: followed by the count now. Run it before and after the turn."
+      - text: >-
+          Find the smallest duty that starts the wheel from rest. Try 0.03, 0.05, 0.08 and so on. That is MIN_DUTY in
+          config.h, now 0.05.
+        cmd: 'ros2 topic pub -r 5 /lesson/duty std_msgs/msg/Float32 "{data: 0.05}"'
+        see: At some duty the wheel starts to creep. Write the number down.
+      - text: Put the robot's own firmware back. Stop the agent first.
+        cmd: |
+          cd ~/robot/firmware/base_controller
+          pio run -e yahboom -t upload --upload-port /dev/ttyUSB0
+        see: "[SUCCESS]. The first build takes 4 to 5 minutes."
+    check:
+      - Look at your guess about Ctrl-C. What stopped the wheel, and why does a robot need it?
+      - What counts per wheel turn did you measure, after doubling, and what does it say about the 1320 guess?
+      - With duty 0 the code holds both driver inputs high. What does that do to the motor, and how is that different from both low?
+    check_answers:
+      - >-
+        The watchdog in the 10 Hz timer. If no /lesson/duty has arrived for 1000 ms it calls motor_set(0), which
+        brakes. Without it the last command would keep driving the robot after a crash, a pulled cable or a dead
+        laptop.
+      - >-
+        Your measured number is the answer, so there is no fixed one here. 1320 assumes 11 pulses per motor turn, 4
+        edges per pulse and a 30 to 1 gearbox. If yours is near 1320 the gearbox is 30 to 1. If it is far off, the
+        gearbox ratio is different, and your number replaces 1320 in config.h.
+      - >-
+        Both inputs high connect both motor terminals together through the driver, so the motor's own voltage fights
+        its turning and it brakes quickly. Both low lets it coast. The lesson uses brake, so duty 0 means stop now.

@@ -70,6 +70,9 @@ def _unit(uid: str, track: str, src: dict, **extra) -> dict:
     return {**d, **extra}
 
 
+GUIDED_FIELDS = ("do", "check_answers", "item", "reference")
+
+
 def build_docs(repo: Path, units: Path, tracks: dict[str, str], track_units: dict[str, int] | None = None) -> dict[str, dict]:
     """Every content doc the hub should hold, keyed by path. track_units ties a whole track to one unit."""
     track_units = track_units or {}
@@ -92,6 +95,9 @@ def build_docs(repo: Path, units: Path, tracks: dict[str, str], track_units: dic
                    "prequiz": les.get("prequiz") or [], "videos": les.get("videos") or [],
                    "readings": les.get("readings") or [], "check": les.get("check") or [],
                    "studio": f"/lessons/{track}/{les['n']}"}
+            for k in GUIDED_FIELDS:  # a guided lesson's steps, model answers, hub item and deeper reading
+                if les.get(k):
+                    doc[k] = les[k]
             if les.get("unit") or track_units.get(track):
                 doc["unit"] = les.get("unit") or track_units[track]
             docs[f"lessons/{key}"] = doc
@@ -173,7 +179,7 @@ def push(hub, docs: dict[str, dict], dry_run: bool = False) -> dict:
     return {"created": created, "updated": updated, "unchanged": same}
 
 
-def _lesson_entry(log: dict, title: str) -> str:
+def _lesson_entry(log: dict, title: str, where: str = "on the hub") -> str:
     when = log.get("date") or (log.get("updated") or "")[:10] or date.today().isoformat()
     lines = [f"## Lesson {log['n']} — {title} ({when})"]
     if log.get("takeaway"):
@@ -185,7 +191,7 @@ def _lesson_entry(log: dict, title: str) -> str:
     if log.get("checks"):
         lines.append("- Check questions: " + "  ".join(
             f"{i}) {c.get('q', '')} — my answer: {c.get('a', '')}" for i, c in enumerate(log["checks"], 1)))
-    lines.append("- Done on the hub, without the tutor.")
+    lines.append(f"- Done {where}, without the tutor.")
     return "\n".join(lines) + "\n"
 
 

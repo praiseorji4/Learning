@@ -11,6 +11,14 @@ export interface Lesson {
   learn: string;
   file: string;
   path: string;
+  /** Guided lessons (micro-ROS): the lesson's own steps, done on its page without the tutor */
+  do?: { text: string; cmd?: string; see?: string; if?: { you_see: string; do: string }[] }[];
+  prequiz?: string[];
+  check?: string[];
+  /** shown under "Compare with" once your own answer is saved */
+  check_answers?: string[];
+  /** the longer explanation, on the laptop */
+  reference?: string;
   readings: { book?: string; ref?: string; page?: number; url?: string; id?: string; lecture?: number; from_min?: number; to_min?: number; optional?: boolean; label: string }[];
   /** Steps of the unit done before the lesson (pre-quiz, videos, Craig, lecture minutes; optional ones excluded) */
   unit?: { done: number; total: number };
@@ -78,6 +86,10 @@ export const STEP_HELP: Record<string, { icon: typeof Shapes; text: string }> = 
   Explain: { icon: MessageSquareText, text: "you explain the method back in your own words" },
   Implement: { icon: Code2, text: "agree what the unit exercise builds; you write it" },
   Check: { icon: FlaskConical, text: "asserts confirm it" },
+  Guess: { icon: Lightbulb, text: "type your guesses before the board runs anything" },
+  Do: { icon: Play, text: "numbered steps with the commands, what you should see, and what to do if you don't" },
+  Answer: { icon: ListChecks, text: "answer in your own words, then compare with the answer shown" },
+  "What stuck": { icon: MessageSquareText, text: "one line to keep, which Mark done writes to progress.md" },
   "Break it": { icon: Puzzle, text: "change one number, predict again" },
   Questions: { icon: MessageSquareText, text: "answers only after you try" },
 };
@@ -111,6 +123,11 @@ export const ABOUT: Record<string, React.ReactNode> = {
       The platform SignBridge runs on, learned with the Cyberwave docs open. Lessons 1 and 2 drive the SO-101 twin in the free playground and then in simulation. Lesson 3 pairs the Pi and moves the real arm, once it arrives.
     </>
   ),
+  microros: (
+    <>
+      The Yahboom board from a counter to one wheel, on this laptop with ROS 2 Lyrical. Each lesson is one page and a terminal. Every step says what you should see and what to do when you don't, and the same pages are on the hub's Study page on your phone.
+    </>
+  ),
   papers: (
     <>
       One paper per unit, read for the question that unit asks. Each lesson says why the paper is read there and which later unit it feeds.
@@ -125,6 +142,7 @@ export default function LessonsPage() {
   const { data, isLoading } = useQuery({ queryKey: ["lessons", track], queryFn: () => api.get<LessonList>(`/api/tracks/${track}/lessons`) });
   if (isLoading || !data) return <Loading />;
   const t = data.track;
+  const guided = data.lessons.some((l) => !!l.do?.length);
   const done = data.lessons.filter((l) => l.status === "done").length;
   return (
     <div className="mx-auto max-w-[1100px] space-y-5 px-6 py-6">
@@ -173,18 +191,22 @@ export default function LessonsPage() {
       <Card className="p-4">
         <div className="mb-3 flex items-center gap-2 font-semibold"><GraduationCap className="h-4 w-4 text-accent" /> How every lesson runs</div>
         <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          {["Diagnostic", ...t.steps].map((label, i) => {
+          {(guided ? t.steps : ["Diagnostic", ...t.steps]).map((label, i) => {
             const s = STEP_HELP[label] ?? STEP_HELP.Picture;
             return (
               <li key={label} className="flex items-start gap-2 rounded-lg bg-ink/[0.03] px-3 py-2">
                 <s.icon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                <div className="text-[12.5px]"><span className="font-semibold">{i}. {label}</span> <span className="text-ink2">: {s.text}</span></div>
+                <div className="text-[12.5px]"><span className="font-semibold">{guided ? i + 1 : i}. {label}</span> <span className="text-ink2">: {s.text}</span></div>
               </li>
             );
           })}
         </ol>
         <div className="mt-3 text-[12.5px] text-ink2">
-          {ABOUT[t.id]} One lesson per sitting. The tutor follows <code className="font-mono text-[12px]">{t.dir}/TUTOR_PROMPT.md</code>, writes the lesson code into <code className="font-mono text-[12px]">{t.dir}/</code> for you to read and run, and remembers what you got right and wrong in <code className="font-mono text-[12px]">progress.md</code>.
+          {ABOUT[t.id]} {guided ? (
+            <>One lesson per sitting. Mark done adds the lesson, with your guesses and answers, to <code className="font-mono text-[12px]">{t.dir}/progress.md</code>.</>
+          ) : (
+            <>One lesson per sitting. The tutor follows <code className="font-mono text-[12px]">{t.dir}/TUTOR_PROMPT.md</code>, writes the lesson code into <code className="font-mono text-[12px]">{t.dir}/</code> for you to read and run, and remembers what you got right and wrong in <code className="font-mono text-[12px]">progress.md</code>.</>
+          )}
         </div>
       </Card>
 
@@ -211,7 +233,7 @@ export default function LessonsPage() {
                   ))}
                   {l.file_exists && <Badge tone="good"><Eye className="h-3 w-3" /> {l.file}</Badge>}
                 </div>
-                {!!l.unit?.total && l.status !== "done" && (
+                {!!l.unit?.total && !l.do?.length && l.status !== "done" && (
                   <div className="mt-2 flex max-w-[360px] items-center gap-2">
                     <Progress value={l.unit.done} max={l.unit.total} tone={l.unit.done === l.unit.total ? "good" : "accent"} />
                     <span className="shrink-0 text-[11.5px] tabular text-ink2">{l.unit.done}/{l.unit.total} before the lesson</span>

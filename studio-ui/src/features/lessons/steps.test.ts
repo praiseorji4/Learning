@@ -6,6 +6,7 @@ const TRACK_STEPS: Record<string, string[]> = {
   manim: ["Picture", "Predict", "Run", "Source", "Check", "Break it", "Questions"],
   mujoco: ["Picture", "Predict", "Run", "Docs", "Check", "Break it", "Questions"],
   cyberwave: ["Picture", "Predict", "Run", "Docs", "Check", "Break it", "Questions"],
+  microros: ["Guess", "Do", "Answer", "What stuck"],
   papers: ["Why here", "Predict", "Read", "Explain", "Check", "Implement", "Questions"],
 };
 

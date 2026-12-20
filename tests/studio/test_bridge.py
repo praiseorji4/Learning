@@ -105,8 +105,8 @@ def test_pull_fills_studio_from_the_hub(bridge, hub, db):
     assert db.one("SELECT status FROM lesson_progress WHERE track='cs223a' AND n=3")["status"] == "in progress"
     q = db.one("SELECT * FROM study_log WHERE kind='prequiz' AND ref='cs223a:2'")
     assert json.loads(q["quiz"]) == ["Anticlockwise", "y"] and q["status"] == "done"
-    assert r == {"exercises": 2, "lessons": 2, "prequiz": 1}
-    assert bridge.pull() == {"exercises": 0, "lessons": 0, "prequiz": 0}  # already in step
+    assert r == {"exercises": 2, "lessons": 2, "prequiz": 1, "logs": 0}
+    assert bridge.pull() == {"exercises": 0, "lessons": 0, "prequiz": 0, "logs": 0}  # already in step
 
 
 def test_pull_keeps_a_newer_change_made_in_studio(bridge, hub, db):
@@ -131,6 +131,23 @@ def test_lesson_status_and_prequiz_go_up_mapped_to_the_hub_words(bridge, hub):
     d = hub.docs["lessonlog/cs223a-2"]
     assert d["status"] == "started" and d["prequiz"] == ["Anticlockwise"] and d["takeaway"] == "Thumb on the axis."
     assert "lessonlog/cs223a-4" not in hub.docs
+
+
+def test_a_lesson_log_goes_up_beside_the_guesses(bridge, hub):
+    hub.docs["lessonlog/microros-1"] = {"track": "microros", "n": 1, "prequiz": ["7"], "updated": "2026-12-20T10:00:00Z"}
+    bridge.log_changed("microros", 1, [{"q": "Why beep?", "a": "Serial is busy."}], "Static.", "", "2026-12-21T09:00:00+00:00")
+    bridge.flush()
+    d = hub.docs["lessonlog/microros-1"]
+    assert d["prequiz"] == ["7"] and d["checks"][0]["a"] == "Serial is busy." and d["takeaway"] == "Static."
+
+
+def test_pull_brings_check_answers_and_notes_from_the_phone(bridge, hub, db):
+    hub.docs["lessonlog/microros-1"] = {"track": "microros", "n": 1, "checks": [{"q": "Why beep?", "a": "Busy."}],
+                                        "takeaway": "Static.", "confusion": "QoS", "updated": "2026-12-21T10:00:00Z"}
+    assert bridge.pull()["logs"] == 1
+    row = db.one("SELECT * FROM study_log WHERE kind='checks' AND ref='microros:1'")
+    assert row["takeaway"] == "Static." and row["confusion"] == "QoS" and "Busy." in row["quiz"]
+    assert bridge.pull()["logs"] == 0  # nothing newer the second time
 
 
 def test_without_a_hub_the_bridge_is_off_and_queues_nothing(db):
