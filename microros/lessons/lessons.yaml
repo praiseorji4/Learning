@@ -63,12 +63,15 @@ lessons:
               like a flat battery. It is harmless. It stops once lesson 1 is on the board in step 6.
       - text: >-
           Back up the factory firmware, twice, with the agent stopped. Each read takes about a minute. The file stays
-          on the laptop, because git ignores .bin files.
+          on the laptop, because git ignores .bin files. The commands run PlatformIO's own esptool, because the one
+          Ubuntu ships cannot talk to the ESP32-S3.
         cmd: |
           mkdir -p ~/robot/vendor/yahboom && cd ~/robot/vendor/yahboom
-          esptool --chip esp32s3 --port /dev/ttyUSB0 -b 921600 read_flash 0 0x400000 yahboom_stock_4MB.bin
-          esptool --chip esp32s3 --port /dev/ttyUSB0 -b 921600 read_flash 0 0x400000 check.bin
+          pio pkg exec -p tool-esptoolpy -- esptool.py --chip esp32s3 --port /dev/ttyUSB0 -b 921600 read_flash 0 0x400000 yahboom_stock_4MB.bin
+          pio pkg exec -p tool-esptoolpy -- esptool.py --chip esp32s3 --port /dev/ttyUSB0 -b 921600 read_flash 0 0x400000 check.bin
         see: |
+          Using tool-esptoolpy@1.40501.0 package
+          Chip is ESP32-S3 (QFN56) (revision v0.2)
           Read 4194304 bytes at 0x00000000 in ... seconds ...
           Hard resetting via RTS pin...
           (once for each read)
@@ -79,6 +82,10 @@ lessons:
             do: >-
               Another program has the port. Press Ctrl-C in Terminal A, and close any serial monitor. If nothing else
               is running, go back to step 2 and check dialout.
+          - you_see: "FileNotFoundError ... stub_flasher_32s3.json"
+            do: >-
+              You ran Ubuntu's esptool (the plain esptool command), which is missing its ESP32-S3 part. Copy the
+              commands above exactly, starting with pio pkg exec. Nothing was written to the board.
       - text: Check the copy. The size must be exact and the two hashes must match.
         cmd: |
           ls -l yahboom_stock_4MB.bin
@@ -88,7 +95,7 @@ lessons:
           <hash A>  yahboom_stock_4MB.bin
           <hash A>  check.bin        (the same 64 characters)
           Then run rm check.bin. To restore the factory firmware one day, run
-          esptool --chip esp32s3 --port /dev/ttyUSB0 write_flash 0 yahboom_stock_4MB.bin
+          pio pkg exec -p tool-esptoolpy -- esptool.py --chip esp32s3 --port /dev/ttyUSB0 write_flash 0 yahboom_stock_4MB.bin
         if:
           - you_see: Two different hashes
             do: >-
