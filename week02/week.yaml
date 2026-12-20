@@ -1,7 +1,7 @@
 week: 2
 title: Jacobians, singularities, inverse kinematics
-start: 2026-11-03
-end: 2026-11-09
+start: 2027-01-18
+end: 2027-01-31
 artifact:
   description: Cartesian reaching on the real SO-101 — success over 20 fixed targets (≤ 5 mm) with a Wilson 95% CI.
   files: [results/trials.csv, results/summary.md, results/manipulability.png]

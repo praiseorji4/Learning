@@ -1,7 +1,7 @@
 week: 5
 title: "Imitation learning: ACT"
-start: 2026-11-24
-end: 2026-11-30
+start: 2027-03-01
+end: 2027-03-14
 artifact:
   description: ACT trained on the V100 (fp16) on the 50 Week 4 demos; success over the 20 fixed positions with a Wilson CI, plus the loss curve.
   files: [results/trials.csv, results/summary.md, results/train_loss.png, results/run.md]

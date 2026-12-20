@@ -1,7 +1,7 @@
 week: 8
 title: "ACT vs SmolVLA: a proper comparison"
-start: 2026-12-15
-end: 2026-12-21
+start: 2027-04-12
+end: 2027-04-25
 artifact:
   description: Comparison report with the paired bootstrap and Newcombe CIs of the difference, Cohen's h, exact McNemar p, and one robustness condition.
   files: [results/comparison.md, results/comparison.png]

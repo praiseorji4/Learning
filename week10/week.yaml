@@ -1,7 +1,7 @@
 week: 10
 title: "World-action models: SmolWAM on LIBERO (V100)"
-start: 2026-12-29
-end: 2027-01-04
+start: 2027-05-10
+end: 2027-05-23
 artifact:
   description: SmolWAM closed-loop LIBERO success per suite (10 tasks × 10 trials each) on the V100 with Wilson CIs, compared with the reported numbers.
   files: [results/libero.csv, results/summary.md, results/run.md]

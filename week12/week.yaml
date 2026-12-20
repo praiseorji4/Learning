@@ -1,7 +1,7 @@
 week: 12
 title: Mobile manipulation and synthesis
-start: 2027-01-12
-end: 2027-01-18
+start: 2027-06-07
+end: 2027-06-20
 artifact:
   description: The SO-101 on a ROS 2 mobile base running the Week 11 policy after a navigation leg (≥ 10 trials, Wilson CI, failure breakdown), plus REPORT.md.
   files: [results/trials.csv, results/summary.md]

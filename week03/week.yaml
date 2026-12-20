@@ -1,7 +1,7 @@
 week: 3
 title: Trajectories, joint- and operational-space control
-start: 2026-11-10
-end: 2026-11-16
+start: 2027-02-01
+end: 2027-02-14
 artifact:
   description: Trajectory following on the real SO-101 — commanded vs measured plot and RMS/max tracking error for three trajectories.
   files: [results/tracking.png, results/summary.md]

@@ -1,7 +1,7 @@
 week: 9
 title: "World models: World Models → DreamerV3 → TD-MPC2"
-start: 2026-12-22
-end: 2026-12-28
+start: 2027-04-26
+end: 2027-05-09
 artifact:
   description: TD-MPC2 on one DMControl task, ≥ 3 seeds, learning curve vs the paper, plus an open-loop prediction-error plot.
   files: [results/learning_curve.png, results/summary.md]

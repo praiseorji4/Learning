@@ -1,7 +1,7 @@
 week: 11
 title: World-action model on the real SO-101
-start: 2027-01-05
-end: 2027-01-11
+start: 2027-05-24
+end: 2027-06-06
 artifact:
   description: A world-action model closed-loop on pick_place_cube; success over the 20 fixed positions with a Wilson CI and paired comparisons against ACT and SmolVLA.
   files: [results/trials.csv, results/summary.md]

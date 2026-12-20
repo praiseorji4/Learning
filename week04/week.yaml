@@ -1,7 +1,7 @@
 week: 4
 title: Manipulation systems, scripted pick-and-place, demonstrations
-start: 2026-11-17
-end: 2026-11-23
+start: 2027-02-15
+end: 2027-02-28
 artifact:
   description: Scripted pick-and-place success over 20 trials (Wilson CI) and 50 teleoperated demonstrations as a LeRobot dataset.
   files: [results/trials.csv, results/summary.md, results/dataset.md]

@@ -1,8 +1,8 @@
 # Machine-readable manifest for Robotics Study Studio. README.md is the human version.
 week: 1
 title: Spatial transforms, DH, forward kinematics
-start: 2026-10-27
-end: 2026-11-02
+start: 2027-01-04
+end: 2027-01-17
 artifact:
   description: Your DH forward kinematics validated against tool positions measured on the real SO-101 (>= 10 poses), mean / max error in mm.
   files: [results/fk_validation.csv, results/fk_error.png, results/summary.md]

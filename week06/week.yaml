@@ -1,7 +1,7 @@
 week: 6
 title: Vision-language models and zero-shot grounding
-start: 2026-12-01
-end: 2026-12-07
+start: 2027-03-15
+end: 2027-03-28
 artifact:
   description: Zero-shot grounding accuracy on your own arm camera (≥ 100 labelled frames), ≥ 2 models, Wilson CI per model.
   files: [results/grounding.csv, results/summary.md]

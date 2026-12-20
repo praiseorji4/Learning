@@ -1,7 +1,7 @@
 week: 7
 title: "Vision-language-action models: RT-2 → SmolVLA"
-start: 2026-12-08
-end: 2026-12-14
+start: 2027-03-29
+end: 2027-04-11
 artifact:
   description: SmolVLA fine-tuned on the V100 on the 50 Week 4 demos; success over the 20 fixed positions with a Wilson CI, training curve and run record.
   files: [results/trials.csv, results/summary.md, results/run.md]
