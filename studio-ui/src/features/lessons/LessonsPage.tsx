@@ -19,6 +19,10 @@ export interface Lesson {
   check_answers?: string[];
   /** the longer explanation, on the laptop */
   reference?: string;
+  /** Read the code: blocks cut from the real source file, each with questions and hidden answers */
+  read?: { file: string; code: string | null; first_line?: number; last_line?: number; problem?: string; q: string[]; a: string[] }[];
+  /** Write it yourself: rebuild the lesson's file from a skeleton or a blank file, then compare */
+  make?: { text: string; skeleton?: string; steps?: { text: string; cmd?: string; see?: string; if?: { you_see: string; do: string }[] }[] };
   readings: { book?: string; ref?: string; page?: number; url?: string; id?: string; lecture?: number; from_min?: number; to_min?: number; optional?: boolean; label: string }[];
   /** Steps of the unit done before the lesson (pre-quiz, videos, Craig, lecture minutes; optional ones excluded) */
   unit?: { done: number; total: number };

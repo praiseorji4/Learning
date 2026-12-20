@@ -151,8 +151,35 @@ def test_a_guided_lesson_carries_its_steps_answers_and_unit(repo, units):
     d = sync.build_docs(repo, units, {**TRACKS, "microros": "microros/lessons"})["lessons/microros-1"]
     assert d["do"][0]["if"][0]["do"] == "Reset." and d["check_answers"] == ["Serial is busy."]
     assert d["item"] == "hw-microros-l1l2" and d["reference"].startswith("~/robot")
+    assert "read" not in d  # no read blocks in this lesson
+
+
+def test_a_read_block_reaches_the_hub_with_its_code(repo, units, tmp_path):
+    code = tmp_path / "fw"
+    put(code, "src/a.cpp", "int x;\nvoid f() {\n  x++;\n}\n")
+    put(repo, "microros/lessons/lessons.yaml", f"""
+        code_root: {code}
+        lessons:
+          - n: 1
+            title: hello
+            prequiz: ["?"]
+            do: [{{text: "Upload."}}]
+            check: ["?"]
+            read: [{{file: src/a.cpp, start: "void f() {{", end: "}}", q: ["What?"], a: ["Adds."]}}]
+            make: {{text: "Write it.", steps: [{{text: "Build.", cmd: "pio run"}}]}}
+        """)
+    d = sync.build_docs(repo, units, {**TRACKS, "microros": "microros/lessons"})["lessons/microros-1"]
+    assert d["read"][0]["code"] == "void f() {\n  x++;\n}" and d["read"][0]["a"] == ["Adds."]
+    assert d["make"]["steps"][0]["cmd"] == "pio run"
     plain = build(repo, units)["lessons/cs223a-1"]
-    assert not {"do", "check_answers", "item", "reference"} & set(plain)  # only when the lesson has them
+    assert not {"do", "check_answers", "item", "reference", "read", "make"} & set(plain)  # only when the lesson has them
+
+
+def test_check_wants_every_read_block_cut_and_answered():
+    docs = {"lessons/microros-1": {"track": "microros", "n": 1, "prequiz": ["?"], "check": ["?"],
+                                   "read": [{"file": "a.cpp", "code": None, "problem": "start line not found", "q": ["?"], "a": []}]}}
+    probs = sync.check_docs(docs)
+    assert any("start line not found" in p for p in probs) and any("1 questions but 0 answers" in p for p in probs)
 
 
 def test_a_paper_is_an_item_tied_to_its_unit(repo, units):

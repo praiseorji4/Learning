@@ -5,6 +5,7 @@ The hub carries the plan on every device, so the progress that matters on the ph
     lesson_progress (track, n)          <-> lessonlog/<track>-<n> {status: started | done, updated}
     study_log ('prequiz', '<track>:<n>') <-> lessonlog/<track>-<n> {prequiz: [guess, ...], updated}
     study_log ('checks', '<track>:<n>')  <-> lessonlog/<track>-<n> {checks: [{q, a}], takeaway, confusion, updated}
+    study_log ('reads', '<track>:<n>')   <-> lessonlog/<track>-<n> {reads: [{q, a}], updated} (the code questions)
 Studio's own tables are the cache it reads from. Each change Studio makes is queued in hub_queue (in the
 same SQLite file, so it survives a restart and a dropped connection) and written to the hub when it can be.
 pull() brings the hub's changes in. Newer wins: per exercise by its "at", per lesson by "updated".
@@ -77,9 +78,13 @@ class Bridge:
     def prequiz_changed(self, track: str, n: int, answers: list[str], at: str) -> None:
         self._enqueue(f"lessonlog/{track}-{n}", {"track": track, "n": n, "prequiz": list(answers), "updated": at})
 
-    def log_changed(self, track: str, n: int, checks: list[dict], takeaway: str, confusion: str, at: str) -> None:
-        self._enqueue(f"lessonlog/{track}-{n}", {"track": track, "n": n, "checks": [dict(c) for c in checks],
-                                                  "takeaway": takeaway, "confusion": confusion, "updated": at})
+    def log_changed(self, track: str, n: int, checks: list[dict], takeaway: str, confusion: str, at: str,
+                    reads: list[dict] | None = None) -> None:
+        patch = {"track": track, "n": n, "checks": [dict(c) for c in checks], "takeaway": takeaway,
+                 "confusion": confusion, "updated": at}
+        if reads is not None:
+            patch["reads"] = [dict(c) for c in reads]
+        self._enqueue(f"lessonlog/{track}-{n}", patch)
 
     def _enqueue(self, path: str, patch: dict) -> None:
         if not self.enabled:
@@ -176,6 +181,16 @@ class Bridge:
                                     "VALUES('checks',?,'done',?,?,?,?) ON CONFLICT(kind, ref) DO UPDATE SET "
                                     "takeaway=excluded.takeaway, confusion=excluded.confusion, quiz=excluded.quiz, "
                                     "updated=excluded.updated", (ref, *row, when or ""))
+                        n["logs"] += 1
+                reads = doc.get("reads") or []
+                if reads:
+                    ref = f"{track}:{num}"
+                    answers = json.dumps([str((c or {}).get("a", ""))[:2000] for c in reads])
+                    q = self.db.one("SELECT * FROM study_log WHERE kind='reads' AND ref=?", (ref,))
+                    if q is None or (ts(when) > ts(q["updated"]) and q["quiz"] != answers):
+                        self.db.run("INSERT INTO study_log(kind, ref, status, quiz, updated) VALUES('reads',?,'done',?,?) "
+                                    "ON CONFLICT(kind, ref) DO UPDATE SET quiz=excluded.quiz, updated=excluded.updated",
+                                    (ref, answers, when or ""))
                         n["logs"] += 1
             self.status = "ok"
         return n

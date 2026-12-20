@@ -141,6 +141,16 @@ def test_a_lesson_log_goes_up_beside_the_guesses(bridge, hub):
     assert d["prequiz"] == ["7"] and d["checks"][0]["a"] == "Serial is busy." and d["takeaway"] == "Static."
 
 
+def test_code_answers_go_up_and_come_back(bridge, hub, db):
+    bridge.log_changed("microros", 1, [], "", "", "2026-12-21T09:00:00+00:00", reads=[{"q": "What does it do?", "a": "Publishes."}])
+    bridge.flush()
+    assert hub.docs["lessonlog/microros-1"]["reads"][0]["a"] == "Publishes."
+    hub.docs["lessonlog/microros-1"] = {"track": "microros", "n": 1, "reads": [{"q": "What does it do?", "a": "Counts."}],
+                                        "updated": "2026-12-22T10:00:00Z"}
+    assert bridge.pull()["logs"] == 1
+    assert "Counts." in db.one("SELECT quiz FROM study_log WHERE kind='reads' AND ref='microros:1'")["quiz"]
+
+
 def test_pull_brings_check_answers_and_notes_from_the_phone(bridge, hub, db):
     hub.docs["lessonlog/microros-1"] = {"track": "microros", "n": 1, "checks": [{"q": "Why beep?", "a": "Busy."}],
                                         "takeaway": "Static.", "confusion": "QoS", "updated": "2026-12-21T10:00:00Z"}

@@ -66,7 +66,8 @@ def load_lessons(track: Track) -> list[dict]:
     p = track.path / "lessons.yaml"
     if not p.exists():
         return []
-    return (yaml.safe_load(p.read_text(encoding="utf-8")) or {}).get("lessons", [])
+    from studio.services import guided  # read blocks are cut from their source files on every load
+    return guided.resolve(yaml.safe_load(p.read_text(encoding="utf-8")) or {})
 
 
 def track_for_script(p: Path) -> Track | None:

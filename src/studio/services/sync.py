@@ -34,6 +34,9 @@ def units_dir() -> Path:
     return Path(os.environ.get("STUDIO_UNITS_DIR") or Path.home() / "Command_Center" / "units")
 
 
+from studio.services import guided  # noqa: E402  (read blocks carry their code to the hub)
+
+
 def _yaml(p: Path) -> dict:
     return yaml.safe_load(p.read_text(encoding="utf-8")) or {}
 
@@ -70,7 +73,7 @@ def _unit(uid: str, track: str, src: dict, **extra) -> dict:
     return {**d, **extra}
 
 
-GUIDED_FIELDS = ("do", "check_answers", "item", "reference")
+GUIDED_FIELDS = ("do", "check_answers", "item", "reference", "read", "make")
 
 
 def build_docs(repo: Path, units: Path, tracks: dict[str, str], track_units: dict[str, int] | None = None) -> dict[str, dict]:
@@ -89,7 +92,7 @@ def build_docs(repo: Path, units: Path, tracks: dict[str, str], track_units: dic
         p = repo / rel / "lessons.yaml"
         if not p.exists():
             continue
-        for les in _yaml(p).get("lessons", []):
+        for les in guided.resolve(_yaml(p)):
             key = f"{track}-{les['n']}"
             doc = {"track": track, "n": les["n"], "title": les.get("title", ""), "learn": les.get("learn", ""),
                    "prequiz": les.get("prequiz") or [], "videos": les.get("videos") or [],
@@ -148,6 +151,11 @@ def check_docs(docs: dict[str, dict]) -> list[str]:
                 probs.append(f"{name}: lesson has no pre-quiz")
             if "check" not in live and not d.get("check"):
                 probs.append(f"{name}: lesson has no check questions")
+            for i, b in enumerate(d.get("read") or [], 1):
+                if b.get("problem"):
+                    probs.append(f"{name}: read block {i}: {b['problem']}")
+                if len(b.get("q") or []) != len(b.get("a") or []):
+                    probs.append(f"{name}: read block {i} has {len(b.get('q') or [])} questions but {len(b.get('a') or [])} answers")
     return probs
 
 
@@ -191,6 +199,9 @@ def _lesson_entry(log: dict, title: str, where: str = "on the hub") -> str:
     if log.get("checks"):
         lines.append("- Check questions: " + "  ".join(
             f"{i}) {c.get('q', '')} — my answer: {c.get('a', '')}" for i, c in enumerate(log["checks"], 1)))
+    if log.get("reads"):
+        lines.append("- Code questions: " + "  ".join(
+            f"{i}) {c.get('q', '')} — my answer: {c.get('a', '')}" for i, c in enumerate(log["reads"], 1)))
     lines.append(f"- Done {where}, without the tutor.")
     return "\n".join(lines) + "\n"
 

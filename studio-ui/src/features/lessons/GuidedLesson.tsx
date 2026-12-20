@@ -10,7 +10,9 @@ import {
   Check,
   CheckCircle2,
   ClipboardCopy,
+  Code2,
   GraduationCap,
+  Hammer,
   Lightbulb,
   ListChecks,
   NotebookPen,
@@ -30,6 +32,7 @@ import { lessonHref, type Lesson, type TrackInfo } from "./LessonsPage";
 export interface LessonLog {
   prequiz: string[];
   checks: string[];
+  reads: string[];
   takeaway: string;
   confusion: string;
   updated: string | null;
@@ -70,7 +73,15 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-function StepItem({ s, i }: { s: Step; i: number }) {
+function StepItem({
+  s,
+  i,
+  prefix = "",
+}: {
+  s: Step;
+  i: number;
+  prefix?: string;
+}) {
   return (
     <li className="flex gap-3">
       <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-semibold text-accent-ink">
@@ -85,7 +96,7 @@ function StepItem({ s, i }: { s: Step; i: number }) {
             </pre>
             <CopyButton
               text={s.cmd.replace(/\n$/, "")}
-              label={`Copy step ${i + 1}'s command`}
+              label={`Copy ${prefix}step ${i + 1}'s command`}
             />
           </div>
         )}
@@ -133,7 +144,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <Card className="space-y-3 p-5">
+    <Card className="space-y-3 p-5" role="region" aria-label={title}>
       <div>
         <div className="flex items-center gap-2 text-[15px] font-semibold">
           <Icon className="h-4 w-4 text-accent" /> {title}
@@ -169,6 +180,9 @@ export default function GuidedLesson({
   const [answers, setAnswers] = useState<string[]>(() =>
     fill([], checks.length),
   );
+  const readQs = (les.read ?? []).flatMap((b) => b.q ?? []);
+  const readAs = (les.read ?? []).flatMap((b) => b.a ?? []);
+  const [reads, setReads] = useState<string[]>(() => fill([], readQs.length));
   const [takeaway, setTakeaway] = useState("");
   const [confusion, setConfusion] = useState("");
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
@@ -179,17 +193,31 @@ export default function GuidedLesson({
     if (!log.data || loadedFor === key) return;
     setGuesses(fill(log.data.prequiz, prequiz.length));
     setAnswers(fill(log.data.checks, checks.length));
+    setReads(fill(log.data.reads, readQs.length));
     setTakeaway(log.data.takeaway);
     setConfusion(log.data.confusion);
     setLoadedFor(key);
-  }, [log.data, loadedFor, track.id, les.n, prequiz.length, checks.length]);
+  }, [
+    log.data,
+    loadedFor,
+    track.id,
+    les.n,
+    prequiz.length,
+    checks.length,
+    readQs.length,
+  ]);
 
   const saveGuesses = () =>
     prequiz.length
       ? api.post(`${base}/prequiz`, { answers: guesses })
       : Promise.resolve();
   const saveLog = () =>
-    api.post(`${base}/log`, { checks: answers, takeaway, confusion });
+    api.post(`${base}/log`, {
+      checks: answers,
+      ...(readQs.length ? { reads } : {}),
+      takeaway,
+      confusion,
+    });
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["lesson-log", track.id, les.n] });
     qc.invalidateQueries({ queryKey: ["lessons"] });
@@ -212,6 +240,10 @@ export default function GuidedLesson({
     onSuccess: refresh,
   });
   const saved = log.data?.checks ?? [];
+  const savedReads = log.data?.reads ?? [];
+  let sectionNo = 0;
+  const no = () => ++sectionNo; // sections are numbered in the order they render
+  let readNo = 0; // code questions are numbered across blocks, the order their answers are stored in
   // The boxes appear once what you saved has loaded, so nothing you type is overwritten by it.
   const ready = loadedFor === `${track.id}:${les.n}` || !!log.error;
   const err = save.error ?? done.error;
@@ -277,7 +309,7 @@ export default function GuidedLesson({
               {!!prequiz.length && (
                 <Section
                   icon={Lightbulb}
-                  title="1 · Guess first"
+                  title={`${no()} · Guess first`}
                   hint="Before the board runs anything. A wrong guess is fine, since the steps and checks show what really happens."
                 >
                   {prequiz.map((q, i) => (
@@ -312,7 +344,7 @@ export default function GuidedLesson({
 
               <Section
                 icon={Terminal}
-                title={`${prequiz.length ? 2 : 1} · Do it`}
+                title={`${no()} · Do it`}
                 hint="Copy each command into the terminal the step names. Open “If it doesn't” only when what you see differs."
               >
                 <ol aria-label="Steps" className="space-y-5">
@@ -322,10 +354,92 @@ export default function GuidedLesson({
                 </ol>
               </Section>
 
+              {!!les.read?.length && (
+                <Section
+                  icon={Code2}
+                  title={`${no()} · Read the code`}
+                  hint="Every line of the lesson, a block at a time. Answer in your own words, save, then compare."
+                >
+                  {les.read.map((b, bi) => (
+                    <div
+                      key={bi}
+                      className="space-y-2 border-t border-line pt-3 first:border-t-0 first:pt-0"
+                    >
+                      <div className="font-mono text-[12px] text-ink2">
+                        {b.file}
+                        {b.first_line
+                          ? ` · lines ${b.first_line}–${b.last_line}`
+                          : ""}
+                      </div>
+                      {b.code != null ? (
+                        <pre className="overflow-x-auto rounded-lg border border-line bg-ink/[0.04] p-2.5 font-mono text-[12.5px] leading-relaxed">
+                          <code>
+                            {b.code.split("\n").map((line, li) => (
+                              <div key={li} className="flex">
+                                <span className="mr-3 w-7 shrink-0 select-none text-right text-muted">
+                                  {(b.first_line ?? 1) + li}
+                                </span>
+                                <span className="whitespace-pre">
+                                  {line || " "}
+                                </span>
+                              </div>
+                            ))}
+                          </code>
+                        </pre>
+                      ) : (
+                        <Callout tone="warn">
+                          This block could not be shown: {b.problem}
+                        </Callout>
+                      )}
+                      {(b.q ?? []).map((q) => {
+                        const k = readNo++;
+                        return (
+                          <div key={k} className="space-y-1">
+                            <label className="block space-y-1">
+                              <span className="text-[13.5px] font-medium">
+                                {k + 1}. {q}
+                              </span>
+                              <Textarea
+                                rows={2}
+                                aria-label={`Code answer ${k + 1}`}
+                                value={reads[k] ?? ""}
+                                onChange={(e) =>
+                                  setReads(
+                                    reads.map((a, j) =>
+                                      j === k ? e.target.value : a,
+                                    ),
+                                  )
+                                }
+                              />
+                            </label>
+                            {!!savedReads[k]?.trim() && readAs[k] && (
+                              <div className="rounded-lg border border-accent/30 bg-accent-soft/30 p-2.5 text-[13px]">
+                                <div className="mb-0.5 text-[11.5px] font-semibold uppercase tracking-wide text-accent">
+                                  Compare with
+                                </div>
+                                {readAs[k]}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ))}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => save.mutate("log")}
+                    loading={save.isPending && save.variables === "log"}
+                  >
+                    Save answers
+                  </Button>
+                </Section>
+              )}
+
               {!!checks.length && (
                 <Section
                   icon={ListChecks}
-                  title={`${prequiz.length ? 3 : 2} · Check`}
+                  title={`${no()} · Check`}
                   hint="Answer in your own words and save. Then compare with the answer under each one."
                 >
                   {checks.map((q, i) => (
@@ -368,10 +482,30 @@ export default function GuidedLesson({
                 </Section>
               )}
 
-              <Section
-                icon={NotebookPen}
-                title={`${(prequiz.length ? 3 : 2) + (checks.length ? 1 : 0)} · What stuck`}
-              >
+              {les.make && (
+                <Section
+                  icon={Hammer}
+                  title={`${no()} · Write it yourself`}
+                  hint="Rebuild the lesson's file, run it like the original, then compare. Its own session is fine."
+                >
+                  <p className="text-[14px] leading-relaxed">{les.make.text}</p>
+                  {les.make.skeleton && (
+                    <p className="text-[12.5px] text-ink2">
+                      Skeleton:{" "}
+                      <span className="font-mono">{les.make.skeleton}</span>
+                    </p>
+                  )}
+                  {!!les.make.steps?.length && (
+                    <ol aria-label="Make steps" className="space-y-5">
+                      {les.make.steps.map((s, i) => (
+                        <StepItem key={i} s={s} i={i} prefix="make " />
+                      ))}
+                    </ol>
+                  )}
+                </Section>
+              )}
+
+              <Section icon={NotebookPen} title={`${no()} · What stuck`}>
                 <Textarea
                   rows={2}
                   aria-label="What stuck"

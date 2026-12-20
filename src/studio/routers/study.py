@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 from studio.routers.lessons import RUN_LOG_DIR, _launch, _lesson, _run_info, _runs, _runs_lock, _track
 from studio.services import library, study, videos
+from studio.services.guided import read_questions
 
 router = APIRouter(prefix="/api")
 
@@ -70,6 +71,7 @@ def prequiz(tid: str, n: int, body: QuizBody, request: Request):
 
 class LogBody(BaseModel):
     checks: list[str] = []
+    reads: list[str] | None = None
     takeaway: str = ""
     confusion: str = ""
 
@@ -85,10 +87,14 @@ def save_lesson_log(tid: str, n: int, body: LogBody, request: Request):
     """A guided lesson's check answers and notes. They go to the hub beside the guesses."""
     track = _track(tid)
     les = _lesson(track, n)
-    out = study.save_lesson_log(_db(request), track, les, body.checks, body.takeaway, body.confusion)
+    db = _db(request)
+    out = study.save_lesson_log(db, track, les, body.checks, body.takeaway, body.confusion, body.reads)
     checks = [{"q": q, "a": a} for q, a in zip(les.get("check") or [], out["quiz"] or [])]
-    request.app.state.svc.bridge.log_changed(track.id, n, checks, out["takeaway"], out["confusion"], out["updated"])
-    return study.lesson_log(_db(request), track, les)
+    log = study.lesson_log(db, track, les)
+    reads = [{"q": q, "a": a} for q, a in zip(read_questions(les), log["reads"])] if body.reads is not None else None
+    request.app.state.svc.bridge.log_changed(track.id, n, checks, out["takeaway"], out["confusion"], out["updated"],
+                                             reads=reads)
+    return log
 
 
 @router.get("/tracks/{tid}/lessons/{n}/progress-entry")

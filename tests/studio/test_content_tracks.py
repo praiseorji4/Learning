@@ -1,6 +1,8 @@
 """The MuJoCo and paper lesson tracks: registered, loadable, and purposeful (every paper serves a unit)."""
 from studio.config import REPO_ROOT
+import pytest
 import yaml
+from pathlib import Path
 
 from studio.services import sync, tracks
 
@@ -48,7 +50,7 @@ def test_microros_is_a_guided_track_that_needs_no_chat():
     assert t.dir == "microros/lessons"
     assert (t.path / "TUTOR_PROMPT.md").exists() and (t.path / "progress.md").exists()
     lessons = tracks.load_lessons(t)
-    assert [les["n"] for les in lessons] == [1, 2, 3, 4, 5]  # the same numbers as -DLESSON=1..5
+    assert [les["n"] for les in lessons] == [1, 2, 3, 4, 5, 6, 7]  # 1..5 are -DLESSON=1..5, then 6 and 7 go deeper
     for les in lessons:
         n = les["n"]
         assert les["learn"].strip() and les["prequiz"] and les["do"], n
@@ -58,11 +60,87 @@ def test_microros_is_a_guided_track_that_needs_no_chat():
             assert s["text"].strip(), (n, s)
             if "cmd" in s:  # every command says what success looks like, or what to look for
                 assert s.get("see", "").strip() or s.get("if"), (n, s["cmd"])
-        assert any(f"LESSON={n}" in s.get("cmd", "") for s in les["do"]), n  # uploads its own firmware lesson
+        if n <= 5:
+            assert any(f"LESSON={n}" in s.get("cmd", "") for s in les["do"]), n  # uploads its own firmware lesson
         text = yaml.safe_dump(les).lower()
         for banned in ("ask claude", "claude code", "this chat", "ask me"):
             assert banned not in text, (n, banned)
+    bench = lessons[6]["do"]  # lesson 7 rebuilds the bench in a throwaway account and removes it at the end
+    assert "sudo adduser robotlab" in bench[0]["cmd"] and "deluser --remove-home robotlab" in bench[-1]["cmd"]
+    assert any("uv tool install platformio" in s.get("cmd", "") for s in bench)
+    assert any("build_agent.sh" in s.get("cmd", "") for s in bench)
+    assert any("-t upload" in s.get("cmd", "") for s in bench)
     first = lessons[0]
     assert any("read_flash" in s.get("cmd", "") for s in first["do"])  # the backup comes before the first upload
     assert next(i for i, s in enumerate(first["do"]) if "read_flash" in s.get("cmd", "")) < \
         next(i for i, s in enumerate(first["do"]) if "-t upload" in s.get("cmd", ""))
+
+
+ROBOT = Path.home() / "robot" / "firmware" / "microros_lessons"
+
+
+@pytest.mark.skipif(not ROBOT.exists(), reason="the firmware lives in ~/robot on the laptop")
+def test_microros_read_blocks_cover_every_line_of_code(tmp_path):
+    """Mastery: every code line of every lesson file and every shared header is read and asked about somewhere.
+    Checked against the firmware as committed in ~/robot, since a Break it step may be half done in the live files."""
+    import subprocess
+    from studio.services import guided
+    archive = subprocess.run(["git", "-C", str(ROBOT), "archive", "HEAD", "."], capture_output=True, check=True).stdout
+    subprocess.run(["tar", "-x", "-C", str(tmp_path)], input=archive, check=True)
+    root = tmp_path
+    t = tracks.get_track("microros")
+    lessons = yaml.safe_load((t.path / "lessons.yaml").read_text(encoding="utf-8"))["lessons"]
+    covered: dict[str, set[int]] = {}
+    for les in lessons:
+        for b in [guided.cut(root, blk) for blk in les.get("read") or []]:
+            assert b["code"] is not None, (les["n"], b.get("problem"))
+            assert b["q"] and len(b["q"]) == len(b["a"]), (les["n"], b["file"])
+            assert all(isinstance(x, str) for x in b["q"] + b["a"]), (les["n"], b["file"])  # a stray ": " makes a dict
+            covered.setdefault(b["file"], set()).update(range(b["first_line"], b["last_line"] + 1))
+    files = [f"src/{p.name}" for p in sorted((ROBOT / "src").glob("lesson*.cpp"))]
+    files += ["include/lesson.h", "include/lesson_common.h", "include/yb_pins.h", "platformio.ini"]
+    for f in files:
+        text = (root / f).read_text(encoding="utf-8")
+        lines = guided.code_lines(text) if f != "platformio.ini" else [
+            i for i, line in enumerate(text.replace("\r\n", "\n").split("\n"), 1) if line.strip() and not line.strip().startswith(";")]
+        missing = [n for n in lines if n not in covered.get(f, set())]
+        assert not missing, f"{f}: lines {missing} are not in any read block"
+
+
+@pytest.mark.skipif(not ROBOT.exists(), reason="the firmware lives in ~/robot on the laptop")
+def test_microros_make_steps_fade_from_skeleton_to_blank():
+    lessons = {les["n"]: les for les in tracks.load_lessons(tracks.get_track("microros"))}
+    for n in range(1, 6):
+        m = lessons[n]["make"]
+        cmds = " ".join(s.get("cmd", "") for s in m["steps"])
+        assert f"-DLESSON=10{n}" in cmds and f"my_lesson{n}.cpp" in cmds and "diff" in cmds, n
+        if n <= 2:
+            sk = ROBOT / m["skeleton"]
+            assert sk.exists(), n
+            code = [ln for ln in sk.read_text().splitlines() if ln.strip() and not ln.strip().startswith(("//", "#include"))]
+            assert f"#if LESSON == 10{n}" in sk.read_text()
+            assert not any(k in ln for ln in code for k in ("rcl_publish", "RCCHECK(", "rclc_", "digitalWrite")), n  # gaps only
+        else:
+            assert "skeleton" not in m, n  # from lesson 3: a blank file
+
+
+def test_microros_text_is_never_cut_short_by_a_yaml_comment():
+    """An unquoted value that contains " #" ends there: "had no #if around them?" loads as "had no"."""
+    raw = (tracks.get_track("microros").path / "lessons.yaml").read_text(encoding="utf-8")
+    lines = raw.split("\n")
+    cut: list[str] = []
+
+    def walk(node, key=None):
+        if isinstance(node, yaml.MappingNode):
+            for k, v in node.value:
+                walk(v, k.value)
+        elif isinstance(node, yaml.SequenceNode):
+            for v in node.value:
+                walk(v, key)
+        elif node.style is None and key not in ("code_root", "start", "end"):  # a plain scalar, outside the anchors
+            rest = lines[node.end_mark.line][node.end_mark.column:]
+            if "#" in rest:
+                cut.append(f"line {node.end_mark.line + 1}: {node.value!r} then {rest.strip()!r}")
+
+    walk(yaml.compose(raw))
+    assert not cut, "\n".join(cut)
