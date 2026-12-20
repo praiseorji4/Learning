@@ -135,3 +135,32 @@ def test_an_anchor_can_be_the_start_of_a_line_so_break_it_edits_dont_break_the_p
     (tmp_path / "b.cpp").write_text("#if X\n#if X  // twice?\n#endif\n")
     c = guided_svc.cut(tmp_path, {"file": "b.cpp", "start": "#if X", "end": "#endif"})
     assert c["first_line"] == 1  # an exact match wins over a longer line that only starts the same
+
+
+def test_teach_sections_show_their_code_cut_from_the_real_file(tmp_path):
+    from studio.services import guided as g
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "a.cpp").write_text("int main() {\n  return 0;\n}\n")
+    data = {"code_root": str(tmp_path), "lessons": [{"n": 0, "teach": [
+        {"title": "Functions", "text": "A function has a body.", "code": {"file": "src/a.cpp", "start": "int main() {", "end": "}"}},
+        {"title": "Words only", "text": "No code here."}]}]}
+    les = g.resolve(data)[0]
+    first, second = les["teach"]
+    assert first["code"] == "int main() {\n  return 0;\n}" and first["file"] == "src/a.cpp" and first["first_line"] == 1
+    assert second == {"title": "Words only", "text": "No code here."}
+
+
+def test_a_lesson_video_comes_with_its_title_and_rendered_file(monkeypatch):
+    from studio.services import guided as g, videos
+    monkeypatch.setattr(videos, "by_id", lambda vid: {"id": vid, "title": "One node", "summary": "s",
+                                                      "full": {"path": "videos/x.mp4", "mtime": 1}, "file": "videos/x.py"})
+    les = g.resolve({"lessons": [{"n": 1, "video": "microros-l1"}, {"n": 2}]})
+    assert les[0]["video_info"]["title"] == "One node" and les[0]["video_info"]["full"]["path"] == "videos/x.mp4"
+    assert "video_info" not in les[1]
+
+
+def test_a_block_without_anchors_is_the_whole_file(tmp_path):
+    from studio.services import guided as g
+    (tmp_path / "a.cpp").write_text("// a\r\nint f() {\r\n  return 1;\r\n}\r\n\r\nint main() {\r\n  return f();\r\n}\r\n")
+    b = g.cut(tmp_path, {"file": "a.cpp"})
+    assert (b["first_line"], b["last_line"]) == (1, 8) and b["code"].endswith("return f();\n}")

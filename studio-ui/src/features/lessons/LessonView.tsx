@@ -310,7 +310,7 @@ export default function LessonView() {
   if (lessons.isLoading) return <Loading />;
   if (lessons.error) return <div className="p-8"><Callout tone="bad">{errorText(lessons.error)}</Callout></div>;
   if (!les || !t) return <div className="p-8"><Callout tone="bad">No lesson {n} in this track.</Callout></div>;
-  if (les.do?.length) return <GuidedLesson key={`${track}-${n}`} track={t} les={les} count={count} />;
+  if (les.do?.length) return <GuidedLesson key={`${track}-${n}`} track={t} les={les} ns={lessons.data!.lessons.map((l) => l.n)} />;
   const running = !!live || !!conv.data?.running;
   const msgs = conv.data?.messages ?? [];
   const lessonFiles = (files.data?.entries ?? []).filter((f) => f.ext === ".py");

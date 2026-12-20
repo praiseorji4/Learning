@@ -1,0 +1,18 @@
+# Lesson videos for the micro-ROS track (microros/lessons/lessons.yaml): narrated with a computer voice and
+# captioned, 4 to 6 minutes each. Watch one before its lesson page: it's the overview, the page is the depth.
+#
+#   python -m studio render-videos --id microros-l0     one video (720p), voice included
+#   python -m studio render-videos --id microros-l1
+#
+# The voice needs Piper, set up once (README.md in this folder). file: a scene file in this folder; its
+# SCENES_IN_ORDER are rendered, joined, and given their voice track.
+book: microros
+videos:
+  - id: microros-l0
+    title: "The C++ these lessons use"
+    summary: "From text to a running program, Arduino's hidden main, variables as boxes and pointers as arrows, local and static, callbacks, and the RCCHECK macro."
+    file: lesson0_cpp.py
+  - id: microros-l1
+    title: "One node that counts"
+    summary: "The board, the agent and the ROS graph, the serial link, what setup() builds, how loop() and the timer publish, a message's trip to ros2 topic echo, and the LED and beep signals."
+    file: lesson1_node.py

@@ -6,7 +6,8 @@ An anchor may also be the start of a line, used only when no line equals it. Tha
 that a Break it step changes.
 An `end` of "}" on a start line that opens a brace means the brace that closes it, so a function ends at its own
 closing brace and not at the first nested one. Lines are compared stripped, so indentation and CRLF don't matter.
-The cut is done on every load, so the page always shows the file as it is now.
+A block with neither anchor is the whole file. The cut is done on every load, so the page always shows the file as
+it is now.
 """
 from __future__ import annotations
 
@@ -30,6 +31,10 @@ def cut(root: Path | None, block: dict) -> dict:
     if p is None or not p.is_file():
         return {**out, "problem": f"no such file: {block.get('file')} under {root}"}
     lines = _lines(p)
+    if "start" not in block and "end" not in block:  # no anchors: the whole file, without its trailing blank lines
+        while lines and not lines[-1].strip():
+            lines.pop()
+        return {**out, "code": "\n".join(lines), "first_line": 1, "last_line": len(lines)}
     start = str(block.get("start", "")).strip()
     end = str(block.get("end", "")).strip()
     hits = _matches(lines, start, 0)
@@ -67,11 +72,33 @@ def _closing_brace(lines: list[str], i: int) -> int | None:
     return None
 
 
+def _teach(root: Path | None, section: dict) -> dict:
+    """A teach section with its code shown: `code: {file, start, end}` becomes the cut code, file and lines."""
+    if not isinstance(section.get("code"), dict):
+        return section
+    c = cut(root, section["code"])
+    rest = {k: v for k, v in section.items() if k != "code"}
+    return {**rest, "file": c["file"], "code": c["code"], **{k: c[k] for k in ("first_line", "last_line", "problem") if k in c}}
+
+
+def _resolve_one(root: Path | None, les: dict) -> dict:
+    out = dict(les)
+    if les.get("read"):
+        out["read"] = [cut(root, b) for b in les["read"]]
+    if les.get("teach"):
+        out["teach"] = [_teach(root, s) for s in les["teach"]]
+    if les.get("video"):
+        from studio.services import videos
+        info = videos.by_id(les["video"])
+        if info:
+            out["video_info"] = info
+    return out
+
+
 def resolve(data: dict) -> list[dict]:
-    """The lessons of a lessons.yaml, each read block cut from its file."""
+    """The lessons of a lessons.yaml: read blocks and teach code cut from their files, the video looked up."""
     root = code_root(data)
-    lessons = data.get("lessons", []) or []
-    return [{**les, "read": [cut(root, b) for b in les["read"]]} if les.get("read") else les for les in lessons]
+    return [_resolve_one(root, les) for les in data.get("lessons", []) or []]
 
 
 def read_questions(les: dict) -> list[str]:

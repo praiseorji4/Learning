@@ -126,6 +126,59 @@ def concat(p: Path, scenes: list[str]) -> Path:
     return out
 
 
+# --- voice (narrated videos, see manip.anim.voice) -------------------------------------------------------
+
+def voice_plan(durations: list[float], sidecars: list[list[dict] | None]) -> list[tuple[int, str]]:
+    """Each voice clip with its start on the joined video, in milliseconds: the scene's own time plus the
+    lengths of the scenes before it."""
+    out, start = [], 0.0
+    for dur, events in zip(durations, sidecars):
+        out += [(round((start + e["t"]) * 1000), e["wav"]) for e in events or []]
+        start += dur
+    return out
+
+
+def mux_command(ffmpeg: str, video: Path, plan: list[tuple[int, str]], out: Path) -> list[str]:
+    """ffmpeg: the picture as it is, plus one audio track where each clip starts at its time."""
+    cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", str(video)]
+    for _, wav in plan:
+        cmd += ["-i", wav]
+    delays = "".join(f"[{i + 1}:a]adelay={ms}|{ms}[a{i}];" for i, (ms, _) in enumerate(plan))
+    mix = "".join(f"[a{i}]" for i in range(len(plan))) + f"amix=inputs={len(plan)}:normalize=0:dropout_transition=0[aout]"
+    return cmd + ["-filter_complex", delays + mix, "-map", "0:v", "-map", "[aout]",
+                  "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", str(out)]
+
+
+def _seconds(ffprobe: str, f: Path) -> float:
+    res = subprocess.run([ffprobe, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(f)],
+                         capture_output=True, text=True)
+    return float(res.stdout.strip())
+
+
+def add_voice(p: Path, scenes: list[str]) -> bool:
+    """Lay the scenes' voice clips (media/<stem>/<Scene>.voice.json) under the joined video. False if none."""
+    import json
+    media = media_dir_for(p.resolve())
+    sidecars = []
+    for s in scenes:
+        f = media / f"{s}.voice.json"
+        sidecars.append(json.loads(f.read_text(encoding="utf-8")) if f.exists() else None)
+    if not any(sidecars):
+        return False
+    ffmpeg, ffprobe = shutil.which("ffmpeg"), shutil.which("ffprobe")
+    if not (ffmpeg and ffprobe):
+        raise FileNotFoundError("ffmpeg and ffprobe are needed to add the voice")
+    plan = voice_plan([_seconds(ffprobe, media / f"{s}.mp4") for s in scenes], sidecars)
+    full = full_path(p)
+    tmp = full.with_name(full.stem + "_voice.mp4")
+    res = subprocess.run(mux_command(ffmpeg, full, plan, tmp), capture_output=True, text=True)
+    if res.returncode:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError(f"ffmpeg could not add the voice: {res.stderr.strip()[-500:]}")
+    tmp.replace(full)
+    return True
+
+
 def render(v: dict, quality: str = "low", force: bool = False, log=print) -> bool:
     """Render a video's scenes that are missing or older than their source, then join them. True if it worked."""
     p = REPO_ROOT / v["file"]
@@ -152,6 +205,8 @@ def render(v: dict, quality: str = "low", force: bool = False, log=print) -> boo
     marker.write_text(quality, encoding="utf-8")  # only once every scene is at this quality
     try:
         out = concat(p, v["scenes"])
+        if add_voice(p, v["scenes"]):
+            log(f"  ok   voice added to {v['id']}")
     except (OSError, RuntimeError) as e:
         log(f"  FAIL joining {v['id']}: {e}")
         return False

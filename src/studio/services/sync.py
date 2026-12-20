@@ -73,7 +73,7 @@ def _unit(uid: str, track: str, src: dict, **extra) -> dict:
     return {**d, **extra}
 
 
-GUIDED_FIELDS = ("do", "check_answers", "item", "reference", "read", "make")
+GUIDED_FIELDS = ("do", "check_answers", "item", "reference", "read", "make", "teach")
 
 
 def build_docs(repo: Path, units: Path, tracks: dict[str, str], track_units: dict[str, int] | None = None) -> dict[str, dict]:
@@ -101,6 +101,9 @@ def build_docs(repo: Path, units: Path, tracks: dict[str, str], track_units: dic
             for k in GUIDED_FIELDS:  # a guided lesson's steps, model answers, hub item and deeper reading
                 if les.get(k):
                     doc[k] = les[k]
+            if les.get("video_info"):  # the video stays on the laptop: the hub gets its name, not its file
+                v = les["video_info"]
+                doc["video"] = {"id": v["id"], "title": v.get("title", ""), "summary": v.get("summary", "")}
             if les.get("unit") or track_units.get(track):
                 doc["unit"] = les.get("unit") or track_units[track]
             docs[f"lessons/{key}"] = doc
@@ -147,10 +150,13 @@ def check_docs(docs: dict[str, dict]) -> list[str]:
                 probs.append(f"{name}: paper has no feeds (what later work it serves)")
         elif path.startswith("lessons/"):
             live = ASKED_LIVE.get(d.get("track"), set())
-            if "prequiz" not in live and not d.get("prequiz"):
+            if "prequiz" not in live and not d.get("prequiz") and not d.get("do"):  # a guided lesson teaches first
                 probs.append(f"{name}: lesson has no pre-quiz")
             if "check" not in live and not d.get("check"):
                 probs.append(f"{name}: lesson has no check questions")
+            for i, t in enumerate(d.get("teach") or [], 1):
+                if t.get("problem"):
+                    probs.append(f"{name}: teach section {i}: {t['problem']}")
             for i, b in enumerate(d.get("read") or [], 1):
                 if b.get("problem"):
                     probs.append(f"{name}: read block {i}: {b['problem']}")

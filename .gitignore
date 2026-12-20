@@ -41,3 +41,6 @@ media/
 # Rendered lesson videos (rebuild with `studio render-videos`)
 videos/**/*.mp4
 *.log
+
+# Narrated videos: the voice clips Piper made (made again on a render)
+videos/*/voice/

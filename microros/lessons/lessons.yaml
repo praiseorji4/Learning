@@ -12,6 +12,420 @@
 # Firmware: ~/robot/firmware/microros_lessons, one program per lesson, picked with -DLESSON=n.
 code_root: ~/robot/firmware/microros_lessons  # read blocks are cut from these files on every load
 lessons:
+  - n: 0
+    title: the C++ these lessons use, on the laptop
+    item: hw-microros-l1l2
+    reference: "~/robot/firmware/microros_lessons/cpp_basics, the example files this page shows"
+    video: microros-l0
+    learn: >-
+      Every micro-ROS lesson is a C++ program. This lesson teaches the C++ they use, one idea at a time, on the
+      laptop, with no board and no ROS. Each idea comes with a short program you build and run in a second. By the
+      end you write lesson 1's program yourself against a pretend micro-ROS, so lesson 1 on the board is the same
+      shape with real parts. Watch the video first, then read Learn from top to bottom and run each example as you
+      meet it.
+    teach:
+      - title: From text to a program
+        text: |
+          Python reads your file and runs it line by line. C++ works differently. A program called the **compiler**
+          translates your whole file into machine code before anything runs, and only that machine code runs. On
+          the board this matters even more, because the ESP32 has no Python and no compiler. It runs only the
+          finished machine code that you upload.
+
+          The translation happens in three stages.
+
+          1. The **preprocessor** edits the text. `#include <cstdio>` pastes in the whole text of another file (a
+             *header*), so that names like `printf` are known. `#define GREETING "..."` gives a name to some text,
+             and every later `GREETING` is replaced by that text. `#if`, `#ifndef` and `#endif` keep or drop
+             lines before the compiler ever sees them.
+          2. The **compiler** turns the edited text into machine code and checks it. It checks that every name is
+             declared and that every value has the right type.
+          3. The **linker** joins your machine code with libraries, ready-made machine code such as `printf`, or
+             `libmicroros.a` on the board. The result is one program file.
+
+          A few rules of the language show up in every line. Each statement ends with `;`. Braces `{ }` group lines,
+          where Python uses indentation. `//` starts a comment. On a laptop a program starts in `int main()`, and
+          `return 0;` tells the system it ended well. On the board, Arduino has its own hidden `main` that calls
+          your `setup()` once and then your `loop()` over and over, for ever.
+
+          `-DLESSON=2` on the compiler's command line defines `LESSON` before the file is read. That is how
+          `PLATFORMIO_BUILD_FLAGS="-DLESSON=2"` picks lesson 2 on the board, and the example below works the same way.
+        code: {file: cpp_basics/01_build.cpp}
+        cmd: cd ~/robot/firmware/microros_lessons/cpp_basics && g++ -std=c++17 -Wall -o /tmp/ex 01_build.cpp && /tmp/ex
+        see: "lesson 1: hello from the preprocessor"
+      - title: Types, and why the size matters
+        text: |
+          In Python a variable can hold anything, and its type is found out when the program runs. In C++ you name
+          the type when you make the variable, and it never changes. The type decides how many bytes the variable
+          takes in memory, and so which values fit.
+
+          - `int32_t` is a whole number in 32 bits, from about minus 2.1 billion to plus 2.1 billion. `uint8_t` is
+            8 bits with no sign, so 0 to 255. The `u` means unsigned, and the number is the count of bits. These
+            fixed sizes come from `<cstdint>`, and ROS messages use them, because a message must have the same
+            size on the board and on the laptop.
+          - A number that doesn't fit **wraps round**. 255 plus 1 in a `uint8_t` gives 0, with no error at all.
+          - `float` is a number with a fraction, in 32 bits. `double` is the same in 64 bits. Write `2.0f` for a
+            float, since `2.0` alone is a double. The ESP32-S3 does float maths in hardware and double maths
+            slowly in software, which is why the lessons write `13.3f`.
+          - Whole numbers divide as whole numbers. `7 / 2` is 3, with the fraction dropped. Make one side a float
+            to keep it, as in `7 / 2.0f`.
+          - `bool` is `true` or `false`.
+          - `const` means the value can't change after it is set. `constexpr` means the compiler knows the value
+            while compiling, so it costs nothing when the program runs. The board's pin numbers are `constexpr`.
+
+          `printf` prints with format codes. `%d` takes a whole number, `%u` an unsigned one, `%.1f` a float with
+          one decimal and `%s` a piece of text. `\n` ends the line.
+        code: {file: cpp_basics/02_types.cpp}
+        cmd: cd ~/robot/firmware/microros_lessons/cpp_basics && g++ -std=c++17 -Wall -o /tmp/ex 02_types.cpp && /tmp/ex
+        see: |
+          count=2147483647 small=0 on=1
+          7 / 2 = 3, 7 / 2.0f = 3.5
+          RATIO = 4.030, LED pin 45
+      - title: Where a variable lives, and for how long
+        text: |
+          Where you declare a variable decides how long it exists, and the lessons depend on this.
+
+          - A variable declared **inside a function** is *local*. It is made when the function starts and thrown
+            away when it returns. The next call gets a fresh one.
+          - `static` **inside a function** makes the variable once, the first time, and keeps it between calls.
+            Only that function can see it. Lesson 4 keeps `last_ping` this way inside `loop()`.
+          - A variable declared **outside every function** lives for the whole run of the program. `static` in
+            front of it also hides it from other files, so two lesson files can both have a `node` without a clash.
+
+          All the micro-ROS objects in a lesson (the node, the publisher, the timer, the executor) are static at
+          file level. `setup()` creates them and then returns. If they were local to `setup()`, they would be
+          thrown away right there. The executor would keep their addresses, which by then point at memory reused
+          for something else, and the board would crash or behave strangely.
+
+          One more word you will meet in lesson 5 is `volatile`. It tells the compiler that a variable can change
+          behind its back, for example inside an interrupt. So the compiler must read it from memory every time
+          and never trust an old copy.
+        code: {file: cpp_basics/03_lifetime.cpp}
+        cmd: cd ~/robot/firmware/microros_lessons/cpp_basics && g++ -std=c++17 -Wall -o /tmp/ex 03_lifetime.cpp && /tmp/ex
+        see: |
+          local=1 kept=1 calls=1
+          local=1 kept=2 calls=2
+          local=1 kept=3 calls=3
+      - title: Functions
+        text: |
+          A function has a **return type**, a name, **parameters** in brackets and a body in braces, as in
+          `int twice(int x) { return 2 * x; }`. `void` as the return type means it gives nothing back, like a
+          Python function with no `return`.
+
+          The parameters are **copies**. When `try_to_change(a)` sets its `x` to 99, only the copy changes, and `a`
+          stays 5. To let a function change your variable, you give it the variable's address. That is the next
+          section, and it is how every micro-ROS set-up call works.
+
+          A name must be declared before you use it. The compiler reads from top to bottom, so a function defined
+          below `main` is unknown inside `main` unless it is declared earlier. A header like `lesson_common.h` is
+          mostly a list of such declarations and small functions.
+
+          Two words you will meet in `lesson_common.h`.
+
+          - `inline` lets a function be written in a header that several files include, without the linker
+            complaining that it is defined twice.
+          - `[[noreturn]]` promises the function never returns, for example because it ends the program or loops
+            for ever. `error_loop` on the board is one of these.
+        code: {file: cpp_basics/04_functions.cpp}
+        cmd: cd ~/robot/firmware/microros_lessons/cpp_basics && g++ -std=c++17 -Wall -o /tmp/ex 04_functions.cpp && /tmp/ex
+        see: |
+          twice(a) = 10
+          a is still 5
+          stopping with code 7
+      - title: Pointers, the address of a variable
+        text: |
+          Think of memory as a long row of numbered boxes. A variable is a box with a name, and its number is its
+          **address**. A **pointer** is a variable whose value is an address, so it points at another box.
+
+          - `&counter` gives the address of `counter`.
+          - `int *where` declares a pointer to an `int`. The `*` here is part of the type.
+          - `*where` follows the address and gives the box it points at. You can read it or write into it.
+          - `NULL` is an address that points nowhere. Checking `if (p != NULL)` before using `p` is a habit you
+            will see in the lessons, for example `if (t == NULL) return;`.
+
+          Now the micro-ROS calls make sense. `rclc_publisher_init_default(&pub, &node, ...)` gets the address of
+          your `pub` and fills it in. The function can't hand a whole publisher back, so it writes into the box
+          you gave it. Every `&` in `setup()` means "here is my variable, fill it in" or "here is the thing to
+          use".
+
+          A subscription callback is handed `const void *msgin`. `void *` is an address with no type attached, and
+          `const` means you may only read through it. You know which message type the subscription carries, so
+          you cast it, as in `(const std_msgs__msg__Bool *)msgin`. That is written once in lesson 2 and works
+          because you know the type. The compiler takes your word for it.
+        code: {file: cpp_basics/05_pointers.cpp}
+        cmd: cd ~/robot/firmware/microros_lessons/cpp_basics && g++ -std=c++17 -Wall -o /tmp/ex 05_pointers.cpp && /tmp/ex
+        see: |
+          counter = 42
+          where points at counter: yes
+          nothing is NULL: yes
+          got 42
+      - title: Structs, and how messages are structs
+        text: |
+          A **struct** packs several variables, called *fields*, into one. `typedef struct { ... } Name;` gives the
+          struct a short name to use as a type.
+
+          `msg.data` reaches the field `data` of the variable `msg`. When all you have is an address, `p->data`
+          reaches the field through the pointer. It is the same as `(*p).data`, only easier to read.
+
+          Every ROS message type becomes a C struct. From `std_msgs/msg/Int32.msg`, which says `int32 data`, the
+          build generates `std_msgs__msg__Int32` with one field, `int32_t data`. The name is the package, `msg`
+          and the type, joined by double underscores. So filling a message is setting fields, as in
+          `msg.data = 0;`, and publishing hands its address to `rcl_publish`.
+
+          A string field is a small struct of its own with three fields. `data` is the address of the characters,
+          `size` is how many there are, and `capacity` is how many the memory can hold, counting the zero that
+          ends a C string. The characters must stay in memory as long as the message is used, which is why lesson
+          4 keeps them in a static array.
+        code: {file: cpp_basics/06_structs.cpp}
+        cmd: cd ~/robot/firmware/microros_lessons/cpp_basics && g++ -std=c++17 -Wall -o /tmp/ex 06_structs.cpp && /tmp/ex
+        see: |
+          msg.data = 11
+          frame_id: lesson4, size 7, capacity 8
+      - title: Callbacks, handing over a function
+        text: |
+          A function lives in memory too, so it has an address, and you can pass that address around like any
+          other value. Write the function's name without brackets, as in `my_cb`. With brackets, `my_cb(3)`, you
+          would call it on the spot.
+
+          `typedef void (*callback_t)(int tick);` reads from the inside out. `callback_t` is a pointer `*` to a
+          function that takes an `int` and gives back `void`. Whoever holds such a pointer can call the function
+          later, whenever they decide.
+
+          This is the heart of micro-ROS. You never call `timer_cb` yourself. `setup()` hands it to
+          `rclc_timer_init_default2`, and later the executor, inside `rclc_executor_spin_some`, calls it when the
+          timer is due. It is like leaving your phone number with someone who rings you when something happens.
+
+          The callback must match the type exactly. On Lyrical a timer callback takes three arguments,
+          `(rcl_timer_t *, int64_t, uintptr_t)`. A callback with two would not match, and the compiler stops with
+          "invalid conversion".
+        code: {file: cpp_basics/07_callbacks.cpp}
+        cmd: cd ~/robot/firmware/microros_lessons/cpp_basics && g++ -std=c++17 -Wall -o /tmp/ex 07_callbacks.cpp && /tmp/ex
+        see: |
+          my_cb called, tick 1
+          my_cb called, tick 2
+          my_cb called, tick 3
+      - title: Macros like RCCHECK
+        text: |
+          `#define CHECK(fn) ...` is a macro with a parameter. The preprocessor replaces every `CHECK(something)`
+          with the text after it, with `fn` swapped for `something`. It is text editing, done before the compiler
+          runs, and it knows nothing about types.
+
+          `CHECK` and the board's `RCCHECK` have the same shape.
+
+          - `int rc_ = (fn);` runs the call **once** and keeps its result. Writing `if ((fn) != 0) error((fn));`
+            would paste the call in twice and run it twice.
+          - `if (rc_ != 0) error_loop(rc_);` stops when the call returned an error code. rcl and rclc functions
+            return 0, called `RCL_RET_OK`, when they work.
+          - `do { ... } while (0)` runs the inside exactly once. It is there to make the whole macro one statement
+            that ends at your `;`. Without it, two `CHECK`s in a row would both declare `rc_`, and `if (...)
+            CHECK(x); else ...` would break, as the Do steps below show.
+
+          `RCSOFTCHECK(fn)` on the board is `(void)(fn)`, which runs the call and ignores what it returns. The
+          `(void)` says "I know there is a result, and I don't want it."
+        code: {file: cpp_basics/08_macros.cpp}
+        cmd: cd ~/robot/firmware/microros_lessons/cpp_basics && g++ -std=c++17 -Wall -o /tmp/ex 08_macros.cpp && /tmp/ex
+        see: |
+          step 1 returns 0
+          step 2 returns 0
+          step 3 returns 5
+          error 5: stopping here
+      - title: enum class and switch, for states
+        text: |
+          `enum class State { WAITING, CONNECTED, DISCONNECTED };` makes a type with exactly those three values.
+          You write them as `State::WAITING`. The names stay inside `State`, so they can't clash with anything
+          else, and a `State` never turns into a number by accident.
+
+          `switch (state)` jumps to the `case` that matches. Each case ends with `break;`, which leaves the switch.
+          Without `break`, the program falls through into the next case, which is a classic bug.
+
+          Together they make a **state machine**. You keep a variable that says where you are, and each pass does
+          the one thing that state needs and maybe moves to another state. Lesson 4 runs the board this way. It
+          waits for the agent, creates everything when the agent answers, runs while it is there, and cleans up
+          when it goes.
+        code: {file: cpp_basics/09_states.cpp}
+        cmd: cd ~/robot/firmware/microros_lessons/cpp_basics && g++ -std=c++17 -Wall -o /tmp/ex 09_states.cpp && /tmp/ex
+        see: |
+          ping lost, now WAITING
+          ping ok, now CONNECTED
+          ping ok, now CONNECTED
+          ping lost, now DISCONNECTED
+          ping ok, now WAITING
+      - title: Reading a compiler error
+        text: |
+          Errors are part of the work, and they are more helpful than they look. Each one names the file, the line
+          and the column, as in `bad.cpp:3:3: error: ...`. Then it quotes the line and points at the spot with
+          `^`.
+
+          Three habits make them easy.
+
+          - **Read the first error first.** One mistake often causes many later errors. Fix the first, build
+            again, and half the rest are usually gone.
+          - **Look just before the place it points at.** A missing `;` is reported on the next line, because only
+            there does the compiler notice that something is wrong.
+          - **Learn the common ones.** "was not declared in this scope" means a name is misspelled, or used before
+            it is declared, or its header is missing. "expected ';' before" means a `;` is missing just above.
+            "invalid conversion" means a value of the wrong type, often a callback of the wrong shape.
+
+          The command below writes a three-line program with a `;` missing and builds it.
+        cmd: |
+          printf 'int main() {\n  int x = 1\n  return x;\n}\n' > /tmp/bad.cpp
+          g++ /tmp/bad.cpp -o /tmp/bad
+        see: |
+          /tmp/bad.cpp:3:3: error: expected ‘,’ or ‘;’ before ‘return’
+              3 |   return x;
+                |   ^~~~~~
+    read:
+      - file: cpp_basics/toy_ros.h
+        start: 'typedef struct { int32_t data; } Int32;'
+        end: '} Executor;'
+        explain: |
+          The task uses this pretend micro-ROS. These lines are its types. `Int32` is a struct with one field, the
+          same as `std_msgs__msg__Int32`. `Publisher` only remembers its topic name. `timer_cb_t` is a function
+          pointer type, so a timer can hold the function to call. A `Timer` keeps its period, the time it is next
+          due and that function. The `Executor` keeps up to four timers, how many it has and how many it has
+          room for. `typedef struct Timer Timer;` comes first because `timer_cb_t` mentions `Timer` before the
+          struct is written out in full.
+        q:
+          - "What does the Executor need to know about each timer it holds, and where is that kept?"
+        a:
+          - "The address of the Timer, in its timers array. Each Timer keeps its own period, next due time and callback."
+      - file: cpp_basics/toy_ros.h
+        start: 'inline uint32_t toy_clock_ms = 0;'
+        end: '}  // end of the set-up calls'
+        explain: |
+          Each set-up function takes the address of your variable and fills it in, then returns 0 when it worked or
+          a small error code when it didn't, like the real rcl and rclc calls. `publisher_init` refuses an empty
+          topic with 1. `timer_init` refuses a missing callback or a period of 0 with 2. `executor_init` refuses a
+          capacity outside 0 to 4 with 4. `executor_add_timer` fails with 3 when the executor is already full,
+          which is the same mistake as giving `rclc_executor_init` a handle count that is too small. In the task's
+          last step you make it happen on purpose.
+
+          `publish` prints the message with the pretend time, where the real one sends it to the agent.
+          `toy_clock_ms` is the pretend clock, a variable only the executor moves on. In
+          `e->timers[e->count++] = t;` the `++` after a name means "use the value, then add one", so the address
+          goes into the next free place and the count goes up.
+        q:
+          - Why does each set-up function take a pointer, such as Publisher *pub, and not a Publisher?
+          - What does e->timers[e->count++] = t do, step by step?
+        a:
+          - So it can fill in your variable. A Publisher passed by value would be a copy, and the copy is thrown away when the function returns.
+          - It stores the timer's address at position count of the array, then adds one to count, so the next timer goes in the next place.
+      - file: cpp_basics/toy_ros.h
+        start: 'inline void executor_spin_some(Executor *e, uint32_t ms) {'
+        end: '}'
+        explain: |
+          This is the executor's whole job, in a few lines. Each call moves the pretend clock on by `ms`. Then it
+          looks at every timer, and when one is due it moves that timer's next time one period on and calls the
+          timer's function through its pointer, `t->cb(t)`. Your `timer_cb` runs here and only here, which is what
+          "the executor calls your callback" means. The real `rclc_executor_spin_some` also waits on real time
+          and on messages from the agent, but it has the same shape.
+        q:
+          - "Who calls your timer_cb in the task, and from where?"
+        a:
+          - "executor_spin_some calls it, through the pointer stored in the Timer, each time the timer is due. Your loop() calls executor_spin_some."
+      - file: cpp_basics/toy_ros.h
+        start: 'void setup();'
+        end: '}'
+        explain: |
+          The first two lines only declare `setup` and `loop`, with no body, to say they exist and that your file
+          will write them. Then `main` does what Arduino's hidden main does on the board. It calls `setup()` once
+          and then `loop()` again and again, here 500 times. Each `loop()` gives the executor 10 ms, so 500 of
+          them make 5 seconds of pretend time, and a timer of 1000 ms fires 5 times.
+        q:
+          - "Why are setup and loop declared here, with no body?"
+        a:
+          - "main calls them, and the compiler must know a name before its use. The bodies come later, in your file."
+    do:
+      - text: Check the compiler is there.
+        cmd: g++ --version | head -1
+        see: g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0, or a similar version.
+      - text: See what the preprocessor hands to the compiler. The includes are pasted in above, so look at the end.
+        cmd: cd ~/robot/firmware/microros_lessons/cpp_basics && g++ -E 01_build.cpp | tail -6
+        see: |
+          printf("lesson %d: %s\n", 1, "hello from the preprocessor");
+          and return 0; with blank lines where the # lines were. LESSON became 1, GREETING became its text, and
+          the #else branch is gone.
+      - text: Pick another lesson with a build flag, the way PLATFORMIO_BUILD_FLAGS does on the board.
+        cmd: cd ~/robot/firmware/microros_lessons/cpp_basics && g++ -std=c++17 -Wall -DLESSON=2 -o /tmp/ex 01_build.cpp && /tmp/ex
+        see: "some other lesson: 2"
+      - text: >-
+          Take static away from kept in 03_lifetime.cpp and run it. The sed command makes the changed copy in /tmp,
+          so the example file stays as it is.
+        cmd: |
+          cd ~/robot/firmware/microros_lessons/cpp_basics
+          sed 's/static int kept/int kept/' 03_lifetime.cpp > /tmp/lt.cpp
+          g++ -std=c++17 -Wall -o /tmp/ex /tmp/lt.cpp && /tmp/ex
+        see: |
+          local=1 kept=1 calls=1
+          local=1 kept=1 calls=2
+          local=1 kept=1 calls=3
+          Without static, kept is local too, so it starts from 0 on every call.
+      - text: Take the do { } while (0) away from the CHECK macro, again in a copy, and build it.
+        cmd: |
+          cd ~/robot/firmware/microros_lessons/cpp_basics
+          sed 's/do { \(.*\) } while (0)/\1/' 08_macros.cpp > /tmp/m.cpp
+          g++ -std=c++17 -Wall -o /tmp/m /tmp/m.cpp
+        see: >-
+          Two errors, "redeclaration of 'int rc_'" because both CHECKs now declare rc_ in the same place, and
+          "'else' without a previous 'if'" because the if took only the first statement of the pasted text.
+    make:
+      text: >-
+        Write lesson 1's program yourself, on the laptop, against the pretend micro-ROS in toy_ros.h. The skeleton
+        has the shape and a "// you:" note at each gap, and no answers. Everything it asks for is in Learn above.
+        When it runs, open src/lesson1_hello.cpp next to it. Almost every line of yours has a twin there.
+      skeleton: cpp_basics/task_skeleton.cpp
+      steps:
+        - text: Copy the skeleton and open it next to toy_ros.h.
+          cmd: |
+            cd ~/robot/firmware/microros_lessons/cpp_basics
+            cp task_skeleton.cpp my_task.cpp
+            code my_task.cpp toy_ros.h
+          see: VS Code opens both files.
+        - text: Fill one gap at a time, and build and run after each.
+          cmd: cd ~/robot/firmware/microros_lessons/cpp_basics && g++ -std=c++17 -Wall -o /tmp/my_task my_task.cpp && /tmp/my_task
+          see: |
+            With every gap filled:
+            [ 1000 ms] hello_count: data: 0
+            [ 2000 ms] hello_count: data: 1
+            [ 3000 ms] hello_count: data: 2
+            [ 4000 ms] hello_count: data: 3
+            [ 5000 ms] hello_count: data: 4
+          if:
+            - you_see: Nothing printed at all
+              do: >-
+                The timer never fired. Check that the timer is added to the executor and that loop() calls
+                executor_spin_some.
+            - you_see: "error: 'CHECK' was not declared in this scope"
+              do: The macro must be defined above the first place that uses it.
+            - you_see: "invalid conversion from 'void (*)()' to 'timer_cb_t'"
+              do: timer_cb must take exactly one argument, a Timer *, to match timer_cb_t.
+            - you_see: The data goes 1, 2, 3 and not 0, 1, 2
+              do: Publish first, then add one, and start the count at 0 in setup().
+        - text: Break it on purpose. Give the executor room for 0 timers, build and run.
+          cmd: cd ~/robot/firmware/microros_lessons/cpp_basics && g++ -std=c++17 -Wall -o /tmp/my_task my_task.cpp && /tmp/my_task
+          see: "error 3: stopping. Adding the timer failed, and CHECK stopped the program. On the board this is the fast blink and the long beep. Put the 1 back."
+        - text: >-
+            Open lesson 1 next to your task. Find the twin of each of your lines there, and name what the real one
+            has that yours doesn't.
+          cmd: code ~/robot/firmware/microros_lessons/src/lesson1_hello.cpp
+          see: The same statics, the same callback, the same set-up calls in the same order, and the same loop().
+    check:
+      - Why are the micro-ROS objects static at file level and not local variables in setup()?
+      - What does the & in rclc_publisher_init_default(&pub, ...) hand over, and why?
+      - Who calls timer_cb, and how did it get hold of the function?
+      - Why does RCCHECK keep the result in rc_ before testing it?
+    check_answers:
+      - >-
+        setup() returns, and its locals are thrown away when it does. The executor keeps the addresses of those
+        objects and uses them in every loop(), so they must live for the whole run. Static at file level does that.
+      - >-
+        The address of your pub variable. The function fills in the publisher there, because handing a whole
+        publisher back isn't how these C functions work.
+      - >-
+        The executor, inside rclc_executor_spin_some, when the timer is due. setup() passed the function's
+        address to rclc_timer_init_default2, which stored it in the timer.
+      - >-
+        So the call runs once. A macro pastes its argument as text, so using fn twice would run the call twice and
+        create the entity twice.
   - n: 1
     title: hello, one node that counts
     item: hw-microros-l1l2
@@ -22,9 +436,104 @@ lessons:
       one node with one publisher and one timer. Every second the timer publishes a number on /hello_count and adds
       one, and the laptop reads it with ros2 topic echo. Before the first upload you back up the factory firmware,
       so the board can always go back to how it came.
-    prequiz:
-      - The board has been counting before you start the agent. What number does /hello_count start at?
-      - With ARDUINO_USB_CDC_ON_BOOT=1, where would Serial send its bytes on this ESP32-S3 board?
+    video: microros-l1
+    teach:
+      - title: Three machines, and why there is an agent
+        text: |
+          Three things take part in lesson 1.
+
+          1. **The board**, an ESP32-S3 running your program. It has only a few hundred kilobytes of working memory,
+             far too little for a full ROS 2 with DDS, the networking layer ROS 2 normally uses.
+          2. **The agent**, a program on the laptop (`micro_ros_agent`). It is the board's stand-in on the ROS
+             network.
+          3. **The ROS 2 graph** on the laptop, which is every node and topic that `ros2 node list` and
+             `ros2 topic list` can see.
+
+          micro-ROS splits ROS 2 in two to make it fit. The board runs a small **client** that speaks a compact
+          protocol called XRCE-DDS (eXtremely Resource Constrained Environments DDS). The agent speaks that
+          protocol with the board on one side and full DDS with the rest of ROS 2 on the other. When your code
+          creates a node, the client sends the agent a request, and the agent creates a real DDS participant for
+          it. When your code publishes, the agent republishes the message on the DDS side.
+
+          So `ros2 node list` shows `/lesson1_hello`, even though no ROS 2 runs on the laptop for it. The agent
+          holds it there for the board. That is also why nothing works until the agent runs. The board has no
+          other way onto the network.
+      - title: The serial link, the speed, and ARDUINO_USB_CDC_ON_BOOT
+        text: |
+          The board and the agent talk over a USB cable, but not the way a memory stick does. On this board the
+          USB-C marked Serial goes into a small chip, the **CP2102**, which turns USB into a plain serial line, a
+          stream of bytes on two wires. That line ends at the ESP32's **UART0**, its first serial port. Linux shows
+          the CP2102 as `/dev/ttyUSB0`.
+
+          In Arduino code that serial port is called `Serial`. `Serial.begin(921600)` opens it at 921600 bits per
+          second. Both ends of a serial line must use the same speed, because each side times the bits by its own
+          clock. So the agent is started with `-b 921600`. With different speeds each side reads the other's bytes
+          wrongly, and the agent never sees a valid message.
+
+          The ESP32-S3 also has a second way to do USB, a USB port built into the chip itself. The build flag
+          `ARDUINO_USB_CDC_ON_BOOT` chooses which one `Serial` means. With 1, `Serial` is the chip's own USB. With
+          0, `Serial` is UART0, the line to the CP2102. On this board the Serial USB-C is wired to the CP2102, so
+          `platformio.ini` sets 0. With 1, micro-ROS would talk on a port that isn't connected to that cable, and
+          the agent on `/dev/ttyUSB0` would hear nothing.
+
+          The line carries micro-ROS's own bytes, so the program can't print text on it. Text would corrupt the
+          stream. The board talks to you with the LED and the buzzer instead.
+
+          - A slow blink means it is waiting for the agent.
+          - A short beep and a steady LED mean everything was created and it is running.
+          - A long beep and a fast blink mean a set-up call failed.
+      - title: What setup() builds, in order
+        text: |
+          `setup()` builds six things, each needing the one before it. Each is a static variable that a micro-ROS
+          function fills in through its address, as in lesson 0.
+
+          1. **allocator**. This tells micro-ROS how to get memory. The default uses `malloc` and `free`.
+          2. **support**. This is the connection to the agent, called the context. Creating it opens a session
+             with the agent.
+          3. **node**. This is your program's identity on the ROS graph, named `lesson1_hello`.
+          4. **publisher**. This is a topic name plus a message type, here `hello_count` and `std_msgs/Int32`.
+          5. **timer**. This is a period plus a function to call, here 1000 ms and `timer_cb`.
+          6. **executor**. It calls your functions when they are due, so it has to be told about
+             the timer.
+
+          Two libraries do the work. **rcl** is the core ROS client library in C, the same core under Python's
+          `rclpy` and C++'s `rclcpp`. **rclc** adds short helpers on top for small boards, such as the `_default`
+          functions and the executor. A function name tells you which one it is from, `rcl_publish` or
+          `rclc_node_init_default`.
+
+          Every create call is a request that the agent must answer. That is why the board waits for the agent
+          first, and why every call is wrapped in `RCCHECK`. If one fails, carrying on with a half-built set-up
+          would only fail later in a stranger way, so the board stops at once and says so with the fast blink.
+      - title: What loop() does, and how the count goes up
+        text: |
+          `loop()` contains one line, `rclc_executor_spin_some(&executor, RCL_MS_TO_NS(10))`. Arduino calls
+          `loop()` again and again, as fast as it can. Each call lets the executor wait up to 10 ms for something
+          to be due, run what is due, and return.
+
+          Most calls find nothing to do. Once every 1000 ms the timer is due, so the executor calls `timer_cb`.
+          `timer_cb` publishes `msg`, which holds the current count, and then adds one to `msg.data`. So the board
+          publishes 0, 1, 2 and so on, once a second.
+
+          You never call `timer_cb` yourself. You handed it over in `setup()`, and the executor calls it, exactly
+          as in lesson 0's task. Anything slow inside a callback, such as a `delay()`, holds up everything else,
+          because the executor runs one callback at a time and the link to the agent waits with it.
+      - title: A message's trip from the board to ros2 topic echo
+        text: |
+          When `timer_cb` calls `rcl_publish(&pub, &msg, NULL)`, the message goes through several layers.
+
+          1. `msg` is a struct in the board's memory, `{ data: 3 }`.
+          2. micro-ROS turns it into bytes, a step called serialization. An Int32 becomes 4 bytes.
+          3. The XRCE-DDS client wraps those bytes in a small packet that says which publisher it is from, and
+             sends it down the serial line.
+          4. The agent reads the packet from `/dev/ttyUSB0` and publishes the message on DDS, on `/hello_count`.
+          5. `ros2 topic echo /hello_count`, which subscribed to that topic, receives it and prints `data: 3`.
+
+          An echo only sees messages published after it subscribes. So when you start the echo a while after the
+          board connected, the first number you see is however many seconds have passed since the board created
+          everything. It is not 0.
+
+          Lesson 6 opens these layers in the library's own source, and a later pass goes down through them one by
+          one.
     do:
       - text: >-
           Open two terminals side by side. Terminal A runs the agent and nothing else. Terminal B is for everything
@@ -171,12 +680,12 @@ lessons:
           the agent again. Lesson 1 does not come back by itself. Press Reset on the board and it connects. Lesson 4
           fixes this.
     check:
-      - Look at your guess about the starting number. What does the board really do before the agent answers, and why did your echo start where it did?
+      - When you started the echo, the first number was not 0. What does the board do before the agent answers, and why did your echo start where it did?
       - Why does lesson 1 report a failed set-up call with a beep and a fast blink, instead of printing an error?
-      - Look at your guess about ARDUINO_USB_CDC_ON_BOOT=1. Where does Serial go with 1, and why does platformio.ini set 0?
+      - Where would Serial go with ARDUINO_USB_CDC_ON_BOOT=1, and why does platformio.ini set 0?
     check_answers:
       - >-
-        The question has a trap. The board does not count before the agent. wait_for_agent() blinks slowly until the
+        The board does not count before the agent. wait_for_agent() blinks slowly until the
         agent answers, and only then does setup() create the node, set the count to 0 and start the timer. Echo shows
         only messages published after it subscribes, so it starts at the number of seconds between the agent
         connecting and you starting echo.
@@ -193,6 +702,13 @@ lessons:
       - file: src/lesson1_hello.cpp
         start: '#include "lesson.h"'
         end: '#if LESSON == 1'
+        explain: |
+          Line 5 pastes in `lesson.h`, which sets `LESSON` to 1 unless the build flag already set it to something else.
+          Line 6 keeps everything below it, down to the `#endif` at the very bottom of the file, only when `LESSON` is 1.
+
+          PlatformIO compiles every file in `src/`. Each lesson file starts with this same pair, with its own number. So for
+          every lesson but the chosen one, the preprocessor removes the whole body, and only one `setup()` and one `loop()`
+          are left for the linker.
         q:
           - Every lesson file is in src/, and PlatformIO compiles all of them. Why does only lesson 1 end up on the board?
         a:
@@ -202,57 +718,69 @@ lessons:
       - file: include/lesson.h
         start: '#pragma once'
         end: '#endif'
+        explain: |
+          `#pragma once` stops this header from being pasted in twice when several files include it. The lines starting
+          with `//` are comments, a map of the five lessons and of your own versions 101 to 105.
+
+          The last three lines set the default. `#ifndef LESSON` asks whether anyone has defined `LESSON` yet. If not,
+          `#define LESSON 1` defines it as 1, and `#endif` closes the question. `PLATFORMIO_BUILD_FLAGS="-DLESSON=2"` defines
+          it on the compiler's command line before any file is read, so the `#ifndef` is false and the 1 is skipped. Lesson
+          0's first example showed the same thing on the laptop.
         q:
           - How does PLATFORMIO_BUILD_FLAGS="-DLESSON=2" pick lesson 2 when this file says 1?
-          - "What would the linker say if two lesson files had no #if around them?"
-          - "What does #pragma once stop?"
         a:
           - >-
             -DLESSON=2 defines LESSON on the compiler's command line, before any file is read. #ifndef LESSON is then
             false, so the #define LESSON 1 is skipped. The 1 is only the default when nothing else set it.
-          - >-
-            "multiple definition of setup" (and of loop). Arduino calls one setup() and one loop(), and a program can
-            have only one function with each name.
-          - >-
-            The same header being pasted into one .cpp twice when several headers include it. Without it, things
-            defined in a header (such as the constexpr pins) would be defined twice and the compiler would stop.
       - file: src/lesson1_hello.cpp
         start: '#include <Arduino.h>'
         end: '#include "lesson_common.h"'
+        explain: |
+          Each `#include` pastes in the declarations of one library.
+
+          - `Arduino.h` gives the board basics, `pinMode`, `digitalWrite`, `delay`, `millis` and `Serial`.
+          - `micro_ros_platformio.h` gives `set_microros_serial_transports`, which ties micro-ROS to a serial port.
+          - `rcl/rcl.h` is the core ROS client library, with the types `rcl_node_t`, `rcl_publisher_t` and `rcl_timer_t`,
+            and `rcl_publish`.
+          - `rclc/rclc.h` gives the short set-up helpers such as `rclc_support_init` and `rclc_node_init_default`, and
+            `rclc/executor.h` gives the executor.
+          - `std_msgs/msg/int32.h` gives the message struct `std_msgs__msg__Int32` and its type support.
+
+          Angle brackets search the libraries' folders. Quotes, as in `"lesson_common.h"`, search this project's own
+          folders first, which is where that file lives.
         q:
           - Which header brings set_microros_serial_transports, and which brings the Int32 message type?
-          - What is the difference between rcl and rclc?
-          - Why are some includes in angle brackets and lesson_common.h in quotes?
         a:
           - >-
             micro_ros_platformio.h brings the serial transport. std_msgs/msg/int32.h brings std_msgs__msg__Int32 and
             its type support.
-          - >-
-            rcl is the ROS client library core in C that rclcpp and rclpy are also built on. rclc adds the short C
-            helpers micro-ROS uses (the _default init calls and the executor), so a C program needs less code.
-          - >-
-            Angle brackets search the library and system include paths. Quotes search this project's own folders
-            first, which is where lesson_common.h lives.
       - file: include/lesson_common.h
         start: '#pragma once'
         end: '#define RCSOFTCHECK(fn) do { (void)(fn); } while (0)'
+        explain: |
+          This is the start of `lesson_common.h`, the small helpers every lesson shares. It includes
+          `rmw_microros/rmw_microros.h`, which brings `rmw_uros_ping_agent`, and `yb_pins.h`, which names the board's pins.
+
+          Then come the two checking macros from lesson 0. `RCCHECK(fn)` runs `fn` once, keeps the result in `rc_`, and
+          calls `error_loop` when it isn't `RCL_RET_OK`, the 0 that rcl returns for success. The `do { } while (0)` makes it
+          one statement. `RCSOFTCHECK(fn)` runs the call and throws the result away with `(void)`. It is for calls that may
+          fail now and then while running, such as one dropped message, where stopping the board would be wrong.
         q:
           - What does RCCHECK do when a call fails?
-          - Why is the macro wrapped in do { ... } while (0)?
-          - Why does RCCHECK store the result in rc_ first, instead of writing if ((fn) != RCL_RET_OK)?
         a:
           - >-
             It calls error_loop with the return code, which beeps 600 ms and flashes the LED fast forever. The board
             never goes on with a half-built setup.
-          - >-
-            It turns the macro into one statement that needs a semicolon after it. Then RCCHECK(x); works safely
-            anywhere a statement does, including after an if without braces.
-          - >-
-            So fn runs exactly once. A macro pastes its argument as text, and the call has side effects, so using it
-            twice would create the entity twice.
       - file: include/lesson_common.h
         start: 'inline void beep(uint32_t ms) {'
         end: '}'
+        explain: |
+          `beep` takes a length in milliseconds, as a `uint32_t`, an unsigned 32-bit number. It switches the buzzer pin
+          on (`HIGH`), waits with `delay(ms)`, and switches it off again (`LOW`). The board's buzzer makes its own tone when
+          powered, so on and off is all it needs.
+
+          `inline` lets this function live in a header that several files include, as lesson 0 explained. `delay` stops
+          everything for that long, which is fine here, since `beep` is used only during set-up and in the error path.
         q:
           - beep() uses delay(). Why is that fine here, when lesson 2 says no delay() in a callback?
         a:
@@ -262,19 +790,28 @@ lessons:
       - file: include/lesson_common.h
         start: '[[noreturn]] inline void error_loop(rcl_ret_t rc) {'
         end: '}'
+        explain: |
+          `error_loop` is where `RCCHECK` sends the board when a set-up call fails. `[[noreturn]]` promises it never
+          returns, and the `while (true)` loop keeps that promise.
+
+          `(void)rc;` uses the error code without doing anything with it, which keeps the compiler from warning about an
+          unused parameter. Then a 600 ms beep, and the loop flips `on` between true and false every 100 ms and writes it to
+          the LED. That is the fast blink. Only Reset gets the board out, and only fixing the cause stops it coming back.
         q:
           - What does [[noreturn]] tell the compiler, and is it true here?
-          - What is (void)rc; for?
         a:
           - >-
             That the function never returns. It is true, since error_loop ends in while (true). The compiler can then
             skip code after the call and won't warn about a missing return.
-          - >-
-            It uses rc without doing anything, which silences the unused-parameter warning. The code is kept as a
-            parameter so you could print or blink it later.
       - file: include/lesson_common.h
         start: 'inline void lesson_board_init() {'
         end: '}'
+        explain: |
+          `pinMode(pin, OUTPUT)` makes a pin drive a voltage, instead of reading one. The LED and the buzzer are both
+          outputs. Then both are switched off, so the board starts quiet and dark.
+
+          `setup()` calls this first, so the slow blink and the beeps work from the very start, before anything else can
+          go wrong.
         q:
           - What does lesson_board_init() set up, and why call it before anything else?
         a:
@@ -284,116 +821,131 @@ lessons:
       - file: include/lesson_common.h
         start: 'inline void wait_for_agent() {'
         end: '}'
+        explain: |
+          `rmw_uros_ping_agent(100, 1)` sends one ping down the serial line and waits up to 100 ms for the agent's
+          answer. It returns `RMW_RET_OK` when an answer came, and an error code when none did. The `while` repeats as long as
+          there is no answer.
+
+          Inside the loop, `millis()` is the time since the board started, in milliseconds. `millis() / 500` goes up by one
+          every half second, and `% 2` (the remainder after dividing by 2) turns that into 0, 1, 0, 1. Writing it to the LED
+          gives the slow blink. When the agent answers, the loop ends and a short 40 ms beep says so.
         q:
           - What does rmw_uros_ping_agent(100, 1) do, and what does it return when no agent is running?
-          - Why does (millis() / 500) % 2 make the LED blink slowly?
         a:
           - >-
             It sends one ping over the transport and waits up to 100 ms for the agent's answer. With no agent it
             returns an error code (not RMW_RET_OK), so the loop goes round again.
-          - >-
-            millis() / 500 goes up by one every half second, and % 2 turns that into 0, 1, 0, 1. So the LED changes
-            every 500 ms.
       - file: src/lesson1_hello.cpp
         start: 'static rcl_allocator_t allocator;'
         end: 'static std_msgs__msg__Int32 msg; // the message we fill and send'
+        explain: |
+          These are the six things `setup()` builds, plus the message. Each is `static` at file level, because the
+          executor keeps their addresses and uses them in every `loop()` long after `setup()` has returned. Lesson 0 showed
+          why a local would not survive.
+
+          Each type comes from a library. `rcl_allocator_t` says how memory is got. `rclc_support_t` holds the session with
+          the agent. `rcl_node_t`, `rcl_publisher_t` and `rcl_timer_t` are the node, the publisher and the timer.
+          `rclc_executor_t` is the executor. `std_msgs__msg__Int32` is the generated struct for `std_msgs/Int32`, with one
+          field, `int32_t data`.
         q:
           - Why are these static variables at file level, and not local variables inside setup()?
-          - What is std_msgs__msg__Int32, and where does the name come from?
-          - What is the allocator for?
         a:
           - >-
             setup() returns, and its locals would disappear, but the executor and the timer keep pointers to these
             objects and use them in loop(). File-level static keeps them alive for the whole run and private to this
             file.
-          - >-
-            The C struct generated from std_msgs/msg/Int32.msg, which is just { int32_t data; }. The name is the
-            package, msg and the type, joined by double underscores.
-          - >-
-            It tells rcl how to get and free memory. rcl_get_default_allocator() uses malloc and free, and micro-ROS
-            uses it during set-up, so nothing new is allocated while running.
       - file: src/lesson1_hello.cpp
         start: 'static void timer_cb(rcl_timer_t *t, int64_t /*last_call_time*/, uintptr_t /*user data, added in Lyrical*/) {'
         end: '}'
+        explain: |
+          This is the timer callback. On Lyrical its type is `(rcl_timer_t *, int64_t, uintptr_t)`, so it must take those
+          three, even unused. The first is the timer that fired. The second is the nanoseconds since the last call, often
+          named `last_call_time`. The third is a user value Lyrical added. Here the last two have no names, only comments,
+          which tells the compiler they are unused on purpose.
+
+          `if (t == NULL) return;` is a safety habit, since the executor always passes the timer. Then `rcl_publish` sends
+          `msg` on `pub`. Its last argument, `NULL`, is an optional setting this lesson doesn't need. `RCSOFTCHECK` is used
+          because one failed publish is no reason to stop the board, and the next second tries again. `msg.data++` adds one,
+          ready for the next call.
         q:
           - Who calls timer_cb, and when?
-          - What are its three arguments?
-          - Why RCSOFTCHECK around rcl_publish, and not RCCHECK?
-          - The count goes up after the publish. What is the first value the computer sees?
         a:
           - >-
             The executor, inside rclc_executor_spin_some() in loop(), whenever the timer's 1000 ms have passed.
-          - >-
-            The timer that fired, the nanoseconds since it last fired, and a user-data value that Lyrical added. The
-            second is often named last_call_time, but rcl's timer.c passes now minus the previous call. This lesson
-            uses neither of the last two, which is why their names are comments.
-          - >-
-            A publish can fail now and then at run time, for example when a message is dropped. That is no reason to
-            stop the board, and the next second brings another try.
-          - >-
-            0, set in setup(). It is published first and then becomes 1.
       - file: src/lesson1_hello.cpp
         start: 'void setup() {'
         end: 'wait_for_agent();  // slow blink until the agent answers'
+        explain: |
+          `setup()` starts by readying the LED and buzzer. The lines starting with `//` are comments.
+
+          `Serial.begin(921600)` opens UART0, the line through the CP2102 to `/dev/ttyUSB0`, at 921600 bits per second. The
+          agent must be started at the same speed. `set_microros_serial_transports(Serial)` gives micro-ROS four small
+          functions (open, close, write, read) that use `Serial`, so every byte micro-ROS sends or receives goes through that
+          port.
+
+          `wait_for_agent()` then blinks slowly until the agent answers. Nothing is created before that, because every
+          create call is a request the agent must answer.
         q:
           - Why must 921600 here match the -b 921600 of the agent?
-          - What does set_microros_serial_transports(Serial) do?
-          - Why wait for the agent before creating anything?
         a:
           - >-
             Both ends of a serial line must use the same speed, or each reads the other's bytes at the wrong rate and
             gets garbage. The agent then never sees a valid micro-ROS message.
-          - >-
-            It gives micro-ROS four functions (open, close, write, read) that use Serial, so every byte micro-ROS
-            sends or receives goes through the Serial USB-C.
-          - >-
-            Every create call is a request to the agent. Without an agent they all fail, and RCCHECK would stop the
-            board on the first one.
       - file: src/lesson1_hello.cpp
         start: 'allocator = rcl_get_default_allocator();'
         end: 'RCCHECK(rclc_timer_init_default2('  # the start of the line: Break it changes the number
+        explain: |
+          Now the chain is built, each call through `RCCHECK`.
+
+          - `rcl_get_default_allocator()` gives the default memory functions.
+          - `rclc_support_init(&support, 0, NULL, &allocator)` opens the session with the agent. The `0, NULL` are the
+            command-line arguments a desktop program would pass, and a board has none.
+          - `rclc_node_init_default(&node, "lesson1_hello", "", &support)` makes the node. The `""` is the namespace, empty,
+            so the topic `hello_count` ends up as `/hello_count`.
+          - `rclc_publisher_init_default(&pub, &node, ..., "hello_count")` makes a reliable publisher.
+            `ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Int32)` hands over the description of the message type, which
+            micro-ROS and the agent need to turn the struct into bytes and back.
+          - `rclc_timer_init_default2(&timer, &support, RCL_MS_TO_NS(1000), timer_cb, true)` makes a timer of 1000 ms,
+            converted to nanoseconds, that calls `timer_cb`. `true` means start running at once.
         q:
-          - What do the 0 and NULL in rclc_support_init mean?
-          - The topic is "hello_count" with no slash. Why does ros2 topic list show /hello_count?
           - What does ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Int32) give the publisher?
-          - What is the last argument, true, of rclc_timer_init_default2?
         a:
-          - >-
-            argc and argv, the command-line arguments a desktop ROS program would get. A microcontroller has none.
-          - >-
-            A name without a leading slash is relative to the node's namespace. The namespace is "", so it lands at
-            the root, /hello_count.
           - >-
             The type support, a description of the message type that lets micro-ROS and the agent turn the struct
             into bytes and back, and tell DDS the type's name.
-          - >-
-            Autostart. The timer starts running as soon as it is created.
       - file: src/lesson1_hello.cpp
         start: 'RCCHECK(rclc_executor_init(&executor, &support.context, 1, &allocator));'
         end: '}'
+        explain: |
+          `rclc_executor_init(&executor, &support.context, 1, &allocator)` makes the executor with room for **1** handle.
+          A handle is one thing the executor watches, a timer or a subscription. One timer needs one. `&support.context`
+          reaches the field `context` inside `support`, and the `&` passes its address. Then `rclc_executor_add_timer` puts
+          the timer into it.
+
+          `msg.data = 0;` starts the count, and the steady LED says that every call above worked. If any had failed, the board
+          would be in `error_loop` instead.
         q:
           - What is the 1 in rclc_executor_init?
-          - Why set the LED HIGH at the very end of setup()?
         a:
           - >-
             The number of handles, meaning timers and subscriptions, the executor makes room for. One timer needs one.
             Adding more than that fails.
-          - >-
-            It is the sign that everything above succeeded. If any RCCHECK had failed, the board would be in
-            error_loop instead.
       - file: src/lesson1_hello.cpp
         start: 'void loop() {'
         end: '#endif  // LESSON == 1'
+        explain: |
+          `loop()` runs again and again, as fast as the board can. Each pass calls `rclc_executor_spin_some`, which waits
+          up to 10 ms for something to be due, runs the callbacks that are due (here only the timer, once a second), and
+          returns.
+
+          The `#endif` closes the `#if LESSON == 1` from the top of the file.
         q:
-          - What does rclc_executor_spin_some(&executor, RCL_MS_TO_NS(10)) do?
           - What would you see on /hello_count with delay(2000) added to loop()?
         a:
           - >-
-            It waits up to 10 ms for something to be ready, then runs the callbacks that are due, the timer here.
-            Then it returns and loop() runs again.
-          - >-
             One message about every 2 s instead of every second, still counting up by one. Nothing runs during the
             delay, and a timer that missed its time is called once, not once for each missed second.
+
     make:
       text: >-
         Write lesson 1 yourself, from the skeleton, without opening src/lesson1_hello.cpp. Keep the micro-ROS
@@ -446,9 +998,6 @@ lessons:
       buzzer) and /led (on or off), and the laptop publishes to them. The executor copies each arriving message into
       a static variable and calls your callback with a pointer to it. Callbacks run one at a time inside spin_some, so
       a slow callback holds up everything else. This is how /cmd_vel reaches the wheels in base_controller.
-    prequiz:
-      - You publish /beep at 2 Hz with data 50. What goes wrong if the callback uses delay(50)?
-      - The executor is made with room for 2 handles. What happens if you add a third subscription and change nothing else?
     do:
       - text: Stop the agent (Ctrl-C in Terminal A). In Terminal B, upload lesson 2.
         cmd: |
@@ -509,7 +1058,7 @@ lessons:
         cmd: 'ros2 topic pub --once /beep_twice std_msgs/msg/Bool "{data: true}"'
         see: Two beeps, and /beep and /led still work.
     check:
-      - Look at your guess about delay(50). What really goes wrong, and how does the lesson avoid it?
+      - You publish /beep at 2 Hz with data 50, and the callback uses delay(50). What goes wrong, and how does the lesson avoid it?
       - What did the board do when the third subscription had no handle, and why?
       - What is the difference between ON_NEW_DATA and ALWAYS when you add a subscription?
     check_answers:
@@ -661,9 +1210,6 @@ lessons:
       published best effort, where losing one reading does not matter because the next replaces it. The button is an
       event, so it is published reliable, where the agent confirms every message. A reliable subscriber gets nothing
       from a best-effort publisher. One 50 ms timer does both jobs at two rates.
-    prequiz:
-      - On USB power alone, about what voltage will /lesson/battery_v report?
-      - Which of the two topics should be reliable, the voltage or the button, and why?
     do:
       - text: Stop the agent (Ctrl-C in Terminal A). In Terminal B, upload lesson 3.
         cmd: |
@@ -878,9 +1424,6 @@ lessons:
       runs the executor and keeps pinging. DISCONNECTED destroys everything and goes back to WAITING. Once per
       connection it also asks the agent for the computer's clock, so its messages carry real time stamps, and it puts
       a fixed string in the message's frame_id.
-    prequiz:
-      - You stop the agent while lesson 4 runs. What will the LED do, and will /lesson/heartbeat come back by itself when the agent restarts?
-      - Without the time sync, what would stamp.sec show?
     do:
       - text: Stop the agent (Ctrl-C in Terminal A). In Terminal B, upload lesson 4.
         cmd: |
@@ -923,7 +1466,7 @@ lessons:
           - you_see: The agent in A printed errors or exited
             do: Start it again with the command from step 6.
     check:
-      - Look at your guess about stopping the agent. Why must the board destroy and recreate its entities when the agent comes back?
+      - When you stopped the agent, why did the board have to destroy and recreate its entities when the agent came back?
       - What does rmw_uros_sync_session() do, and what would go wrong without it?
       - Why is frame_id pointed at a static const char array and not at a local one?
     check_answers:
@@ -1083,9 +1626,6 @@ lessons:
       a count on /lesson/counts, ten times a second. A watchdog stops the motor if no command has arrived for one
       second, so a crashed laptop or a pulled cable can never leave the robot driving. The counts you measure here
       become real numbers in base_controller's config.h.
-    prequiz:
-      - You publish duty 0.3 five times a second, then press Ctrl-C. How long until the wheel stops, and what stops it?
-      - You turn the wheel once by hand. About how much will /lesson/counts change?
     do:
       - text: >-
           Safety first. Plug one JGB37-520 motor into socket M1. Power the board with 8.4 to 12 V on the T-plug,
@@ -1137,7 +1677,7 @@ lessons:
           pio run -e yahboom -t upload --upload-port /dev/ttyUSB0
         see: "[SUCCESS]. The first build takes 4 to 5 minutes."
     check:
-      - Look at your guess about Ctrl-C. What stopped the wheel, and why does a robot need it?
+      - When you pressed Ctrl-C on the duty publisher, what stopped the wheel, and why does a robot need it?
       - What counts per wheel turn did you measure, after doubling, and what does it say about the 1320 guess?
       - With duty 0 the code holds both driver inputs high. What does that do to the motor, and how is that different from both low?
     check_answers:
@@ -1336,9 +1876,6 @@ lessons:
       types), cross-compiles them for the ESP32-S3 with the limits in colcon.meta, and packs them into one file,
       libmicroros.a. Your lesson links against that file. Then the agent's -v6 log shows every request the board
       sends while it creates its node and topics. No new firmware here, only reading and looking.
-    prequiz:
-      - How many nodes can one board create with the library as it is built now, and where would that limit be set?
-      - What do you think libmicroros.a is, and about how big?
     read:
       - file: platformio.ini
         start: '[platformio]'
@@ -1521,9 +2058,6 @@ lessons:
       workspace, the robot repo and a first upload. The parts that are system-wide (the ROS apt source, the apt
       packages and PlatformIO's udev rule) are already installed, so you read them and check what they did. It takes
       about an hour, most of it waiting for two builds. At the end the account is deleted.
-    prequiz:
-      - Which steps of the setup need sudo, and which don't? Name them.
-      - robotlab is a new user. Can it read /home/ubuntu/robot, and why?
     do:
       - text: In your own terminal, make the account and put it in dialout.
         cmd: |

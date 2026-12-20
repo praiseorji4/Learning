@@ -361,3 +361,32 @@ def test_a_track_tied_to_a_week_puts_its_lessons_in_that_unit(repo, units):
 def test_studio_track_units_come_from_the_registry():
     assert sync.studio_track_units()["cs223a"] == 1
     assert "manim" not in sync.studio_track_units()
+
+
+def test_a_taught_lesson_sends_its_teaching_and_only_the_video_title_to_the_hub(repo, units, tmp_path, monkeypatch):
+    from studio.services import videos
+    monkeypatch.setattr(videos, "by_id", lambda vid: {"id": vid, "title": "One node", "summary": "The picture.",
+                                                      "full": {"path": "videos/m/x.mp4", "mtime": 1}, "file": "videos/m/x.py"})
+    code = tmp_path / "fw"
+    put(code, "cpp_basics/a.cpp", "int main() {\n  return 0;\n}\n")
+    put(repo, "microros/lessons/lessons.yaml", f"""
+        code_root: {code}
+        lessons:
+          - n: 0
+            title: C++
+            video: microros-l0
+            teach: [{{title: Functions, text: "A body.", code: {{file: cpp_basics/a.cpp, start: "int main() {{", end: "}}"}}}}]
+            do: [{{text: "Compile."}}]
+            check: ["?"]
+        """)
+    d = sync.build_docs(repo, units, {**TRACKS, "microros": "microros/lessons"})["lessons/microros-0"]
+    assert d["video"] == {"id": "microros-l0", "title": "One node", "summary": "The picture."}  # no laptop path
+    assert "video_info" not in d
+    assert d["teach"][0]["code"] == "int main() {\n  return 0;\n}"
+    assert sync.check_docs({"lessons/microros-0": d}) == []  # taught first: no pre-quiz wanted
+
+
+def test_check_flags_teach_code_that_could_not_be_cut():
+    docs = {"lessons/microros-0": {"track": "microros", "n": 0, "do": [{"text": "x"}], "check": ["?"],
+                                   "teach": [{"title": "T", "text": "t", "file": "a.cpp", "code": None, "problem": "no such file"}]}}
+    assert any("teach section 1: no such file" in p for p in sync.check_docs(docs))

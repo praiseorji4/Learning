@@ -50,27 +50,28 @@ def test_microros_is_a_guided_track_that_needs_no_chat():
     assert t.dir == "microros/lessons"
     assert (t.path / "TUTOR_PROMPT.md").exists() and (t.path / "progress.md").exists()
     lessons = tracks.load_lessons(t)
-    assert [les["n"] for les in lessons] == [1, 2, 3, 4, 5, 6, 7]  # 1..5 are -DLESSON=1..5, then 6 and 7 go deeper
+    assert [les["n"] for les in lessons] == [0, 1, 2, 3, 4, 5, 6, 7]  # 0 is C++, 1..5 are -DLESSON=1..5, 6 and 7 deeper
     for les in lessons:
         n = les["n"]
-        assert les["learn"].strip() and les["prequiz"] and les["do"], n
+        assert les["learn"].strip() and les["do"], n
+        assert not les.get("prequiz"), n  # taught first: no questions before the teaching
         assert len(les["check"]) == len(les["check_answers"]) >= 2, n
         assert les["item"].startswith("hw-microros-"), n
         for s in les["do"]:
             assert s["text"].strip(), (n, s)
             if "cmd" in s:  # every command says what success looks like, or what to look for
                 assert s.get("see", "").strip() or s.get("if"), (n, s["cmd"])
-        if n <= 5:
+        if 1 <= n <= 5:
             assert any(f"LESSON={n}" in s.get("cmd", "") for s in les["do"]), n  # uploads its own firmware lesson
         text = yaml.safe_dump(les).lower()
         for banned in ("ask claude", "claude code", "this chat", "ask me"):
             assert banned not in text, (n, banned)
-    bench = lessons[6]["do"]  # lesson 7 rebuilds the bench in a throwaway account and removes it at the end
+    bench = lessons[7]["do"]  # lesson 7 rebuilds the bench in a throwaway account and removes it at the end
     assert "sudo adduser robotlab" in bench[0]["cmd"] and "deluser --remove-home robotlab" in bench[-1]["cmd"]
     assert any("uv tool install platformio" in s.get("cmd", "") for s in bench)
     assert any("build_agent.sh" in s.get("cmd", "") for s in bench)
     assert any("-t upload" in s.get("cmd", "") for s in bench)
-    first = lessons[0]
+    first = lessons[1]
     assert any("read_flash" in s.get("cmd", "") for s in first["do"])  # the backup comes before the first upload
     assert next(i for i, s in enumerate(first["do"]) if "read_flash" in s.get("cmd", "")) < \
         next(i for i, s in enumerate(first["do"]) if "-t upload" in s.get("cmd", ""))
@@ -144,3 +145,43 @@ def test_microros_text_is_never_cut_short_by_a_yaml_comment():
 
     walk(yaml.compose(raw))
     assert not cut, "\n".join(cut)
+
+
+def test_microros_lessons_0_and_1_teach_before_they_ask():
+    """The user's order: a video, then teaching in depth, then a task, and questions only at the end."""
+    from studio.services import videos
+    lessons = {les["n"]: les for les in tracks.load_lessons(tracks.get_track("microros"))}
+    for n in (0, 1):
+        les = lessons[n]
+        assert les.get("video") and videos.by_id(les["video"]), n  # listed in videos/microros/videos.yaml
+        assert len(les.get("teach") or []) >= 3, n
+        for t in les["teach"]:
+            assert t["title"].strip() and len(t["text"].split()) >= 40, (n, t["title"])  # teaching, not a caption
+            assert t.get("code", "") is not None, (n, t["title"], t.get("problem"))
+        for b in les.get("read") or []:
+            assert len((b.get("explain") or "").split()) >= 25, (n, b["file"], b.get("first_line"))
+        assert les.get("make"), n  # the task
+
+
+@pytest.mark.skipif(not ROBOT.exists(), reason="the C++ examples live in ~/robot on the laptop")
+def test_lesson_0_examples_compile_and_print_what_the_page_says(tmp_path):
+    import shutil
+    import subprocess
+    if not shutil.which("g++"):
+        pytest.skip("no g++")
+    les = next(x for x in tracks.load_lessons(tracks.get_track("microros")) if x["n"] == 0)
+    ran = 0
+    for t in les["teach"]:
+        if not (t.get("file", "").startswith("cpp_basics/") and t.get("see")):
+            continue
+        exe = tmp_path / f"ex{ran}"
+        res = subprocess.run(["g++", "-std=c++17", "-Wall", "-o", str(exe), str(ROBOT / t["file"])],
+                             capture_output=True, text=True)
+        assert res.returncode == 0, (t["file"], res.stderr)
+        out = subprocess.run([str(exe)], capture_output=True, text=True, timeout=10)
+        assert out.stdout.strip() == t["see"].strip(), (t["file"], out.stdout)
+        ran += 1
+    assert ran >= 6
+    sk = ROBOT / les["make"]["skeleton"]
+    res = subprocess.run(["g++", "-std=c++17", "-fsyntax-only", str(sk)], capture_output=True, text=True)
+    assert res.returncode == 0, res.stderr  # the task skeleton builds as it is, gaps and all

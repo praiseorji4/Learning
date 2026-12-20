@@ -75,7 +75,7 @@ describe("a guided lesson page", () => {
 
   it("shows the guesses, the numbered steps and the checks, with no tutor needed", async () => {
     get.mockResolvedValue(emptyLog);
-    const { container } = wrap(<GuidedLesson track={track} les={les} count={5} />);
+    const { container } = wrap(<GuidedLesson track={track} les={les} ns={[1, 2, 3, 4, 5]} />);
     expect(await screen.findByLabelText("Guess 1")).toBeInTheDocument();
     const steps = screen.getByRole("list", { name: "Steps" });
     expect(within(steps).getAllByRole("listitem")).toHaveLength(2);
@@ -91,7 +91,7 @@ describe("a guided lesson page", () => {
 
   it("keeps the model answer hidden until you have saved your own", async () => {
     get.mockResolvedValue({ ...emptyLog, checks: ["It would corrupt the stream.", ""] });
-    wrap(<GuidedLesson track={track} les={les} count={5} />);
+    wrap(<GuidedLesson track={track} les={les} ns={[1, 2, 3, 4, 5]} />);
     expect(await screen.findByText("Serial carries micro-ROS's own bytes.")).toBeInTheDocument();
     expect(screen.queryByText("The S3's own USB.")).not.toBeInTheDocument();
   });
@@ -100,7 +100,7 @@ describe("a guided lesson page", () => {
     get.mockResolvedValue(emptyLog);
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
-    wrap(<GuidedLesson track={track} les={les} count={5} />);
+    wrap(<GuidedLesson track={track} les={les} ns={[1, 2, 3, 4, 5]} />);
     fireEvent.click(await screen.findByRole("button", { name: "Copy step 2's command" }));
     expect(writeText).toHaveBeenCalledWith(les.do![1].cmd);
   });
@@ -109,7 +109,7 @@ describe("a guided lesson page", () => {
     get.mockResolvedValue(emptyLog);
     post.mockResolvedValue(emptyLog);
     put.mockResolvedValue({ ok: true });
-    wrap(<GuidedLesson track={track} les={les} count={5} />);
+    wrap(<GuidedLesson track={track} les={les} ns={[1, 2, 3, 4, 5]} />);
     fireEvent.change(await screen.findByLabelText("Guess 1"), { target: { value: "0" } });
     fireEvent.change(screen.getByLabelText("Answer 1"), { target: { value: "Serial is busy." } });
     fireEvent.change(screen.getByLabelText("What stuck"), { target: { value: "Static objects." } });
@@ -119,21 +119,22 @@ describe("a guided lesson page", () => {
     expect(post).toHaveBeenCalledWith("/api/tracks/microros/lessons/1/log", { checks: ["Serial is busy.", ""], reads: ["", ""], takeaway: "Static objects.", confusion: "" });
   });
 
-  it("shows each code block with its line numbers and asks about it, answers hidden until yours is saved", async () => {
+  it("shows each code block with its line numbers, and its questions at the end, answers hidden until yours is saved", async () => {
     get.mockResolvedValue({ ...emptyLog, reads: ["It adds one.", ""] });
-    wrap(<GuidedLesson track={track} les={les} count={5} />);
-    const read = await screen.findByRole("region", { name: /Read the code/ });
-    expect(within(read).getByText(/src\/lesson1_hello\.cpp · lines 28–30/)).toBeInTheDocument();
-    expect(within(read).getByText(/msg\.data\+\+;/)).toBeInTheDocument();
-    expect(within(read).getByLabelText("Code answer 2")).toBeInTheDocument();
-    expect(within(read).getByText("Counts up for the next publish.")).toBeInTheDocument();
-    expect(within(read).queryByText("The executor, inside spin_some.")).not.toBeInTheDocument();
+    wrap(<GuidedLesson track={track} les={les} ns={[1, 2, 3, 4, 5]} />);
+    const walk = await screen.findByRole("region", { name: /Walk through the code/ });
+    expect(within(walk).getByText(/src\/lesson1_hello\.cpp · lines 28–30/)).toBeInTheDocument();
+    expect(within(walk).getByText(/msg\.data\+\+;/)).toBeInTheDocument();
+    const check = screen.getByRole("region", { name: /Check yourself/ });
+    expect(within(check).getByLabelText("Code answer 2")).toBeInTheDocument();
+    expect(within(check).getByText("Counts up for the next publish.")).toBeInTheDocument();
+    expect(within(check).queryByText("The executor, inside spin_some.")).not.toBeInTheDocument();
   });
 
-  it("shows the write-it-yourself step with its skeleton and copyable commands", async () => {
+  it("shows the task with its skeleton and copyable commands", async () => {
     get.mockResolvedValue(emptyLog);
-    wrap(<GuidedLesson track={track} les={les} count={5} />);
-    const make = await screen.findByRole("region", { name: /Write it yourself/ });
+    wrap(<GuidedLesson track={track} les={les} ns={[1, 2, 3, 4, 5]} />);
+    const make = await screen.findByRole("region", { name: /Your task/ });
     expect(within(make).getByText("skeletons/lesson1_skeleton.cpp", { selector: "span" })).toBeInTheDocument();
     expect(within(make).getByRole("button", { name: "Copy make step 1's command" })).toBeInTheDocument();
   });
@@ -141,7 +142,7 @@ describe("a guided lesson page", () => {
   it("says plainly when a code block could not be cut from its file", async () => {
     get.mockResolvedValue(emptyLog);
     const broken = { ...les, read: [{ ...les.read![0], code: null, problem: "start line not found in src/x.cpp" }] };
-    wrap(<GuidedLesson track={track} les={broken} count={5} />);
+    wrap(<GuidedLesson track={track} les={broken} ns={[1, 2, 3, 4, 5]} />);
     expect(await screen.findByText(/start line not found in src\/x\.cpp/)).toBeInTheDocument();
   });
 });

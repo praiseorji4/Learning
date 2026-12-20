@@ -1,15 +1,18 @@
-// A guided lesson (micro-ROS): the whole lesson on one page. Guess first, follow the numbered steps in a
-// terminal, answer the checks, write what stuck, Mark done. Every step says what you should see and what to do
-// when you don't, so nothing else needs to be open.
+// A guided lesson (micro-ROS): the whole lesson on one page, taught before anything is asked. Watch the video,
+// learn (prose, code, commands to try), walk through the lesson's code with every line explained, do the steps
+// in a terminal, do the task, and only then check yourself and write what stuck. Every step says what you should
+// see and what to do when you don't, so nothing else needs to be open.
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Check,
   CheckCircle2,
   ClipboardCopy,
+  Clapperboard,
   Code2,
   GraduationCap,
   Hammer,
@@ -18,7 +21,8 @@ import {
   NotebookPen,
   Terminal,
 } from "lucide-react";
-import { api, errorText } from "@/lib/api";
+import { api, errorText, fileUrl } from "@/lib/api";
+import { Markdown } from "@/components/Markdown";
 import {
   Badge,
   Button,
@@ -132,6 +136,47 @@ function StepItem({
   );
 }
 
+function CodeBlock({
+  file,
+  code,
+  first,
+  last,
+  problem,
+}: {
+  file?: string;
+  code?: string | null;
+  first?: number;
+  last?: number;
+  problem?: string;
+}) {
+  return (
+    <div className="space-y-1">
+      {file && (
+        <div className="font-mono text-[12px] text-ink2">
+          {file}
+          {first ? ` · lines ${first}–${last}` : ""}
+        </div>
+      )}
+      {code != null ? (
+        <pre className="overflow-x-auto rounded-lg border border-line bg-ink/[0.04] p-2.5 font-mono text-[12.5px] leading-relaxed">
+          <code>
+            {code.split("\n").map((line, li) => (
+              <div key={li} className="flex">
+                <span className="mr-3 w-7 shrink-0 select-none text-right text-muted">
+                  {(first ?? 1) + li}
+                </span>
+                <span className="whitespace-pre">{line || " "}</span>
+              </div>
+            ))}
+          </code>
+        </pre>
+      ) : (
+        <Callout tone="warn">This block could not be shown: {problem}</Callout>
+      )}
+    </div>
+  );
+}
+
 function Section({
   icon: Icon,
   title,
@@ -159,15 +204,19 @@ function Section({
 export default function GuidedLesson({
   track,
   les,
-  count,
+  ns,
 }: {
   track: TrackInfo;
   les: Lesson;
-  count: number;
+  /** every lesson number of the track, in order (a track may start at lesson 0) */
+  ns: number[];
 }) {
   const nav = useNavigate();
   const qc = useQueryClient();
   const base = `/api/tracks/${track.id}/lessons/${les.n}`;
+  const at = ns.indexOf(les.n);
+  const prev = at > 0 ? ns[at - 1] : null;
+  const next = at >= 0 && at < ns.length - 1 ? ns[at + 1] : null;
   const prequiz = les.prequiz ?? [];
   const checks = les.check ?? [];
   const log = useQuery({
@@ -259,7 +308,7 @@ export default function GuidedLesson({
         <GraduationCap className="h-4 w-4 text-accent" />
         <div className="min-w-0">
           <div className="text-[12px] text-ink2">
-            {track.short} lesson {les.n} of {count}
+            {track.short} lesson {les.n} of {ns[ns.length - 1]}
           </div>
           <div className="truncate font-semibold">{les.title}</div>
         </div>
@@ -269,22 +318,22 @@ export default function GuidedLesson({
               <CheckCircle2 className="h-3 w-3" /> done
             </Badge>
           )}
-          {les.n > 1 && (
+          {prev !== null && (
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => nav(lessonHref(track.id, les.n - 1))}
+              onClick={() => nav(lessonHref(track.id, prev))}
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> Lesson {les.n - 1}
+              <ArrowLeft className="h-3.5 w-3.5" /> Lesson {prev}
             </Button>
           )}
-          {les.n < count && (
+          {next !== null && (
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => nav(lessonHref(track.id, les.n + 1))}
+              onClick={() => nav(lessonHref(track.id, next))}
             >
-              Lesson {les.n + 1} <ArrowRight className="h-3.5 w-3.5" />
+              Lesson {next} <ArrowRight className="h-3.5 w-3.5" />
             </Button>
           )}
         </div>
@@ -342,6 +391,107 @@ export default function GuidedLesson({
                 </Section>
               )}
 
+              {les.video_info && (
+                <Section
+                  icon={Clapperboard}
+                  title={`${no()} · Watch`}
+                  hint="The overview first, with sound. Everything in it is taught again below, slowly."
+                >
+                  <div className="text-[14px] font-medium">
+                    {les.video_info.title}
+                  </div>
+                  {les.video_info.full ? (
+                    <video
+                      key={`${les.video_info.full.path}@${les.video_info.full.mtime}`}
+                      src={`${fileUrl(les.video_info.full.path)}&v=${les.video_info.full.mtime}`}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      title={les.video_info.title}
+                      className="w-full rounded-lg bg-black"
+                    />
+                  ) : (
+                    <Callout tone="warn">
+                      The video is not rendered yet. In a terminal in
+                      ~/Documents/Learning run{" "}
+                      <span className="font-mono">
+                        ./studio render-videos --id {les.video_info.id}
+                      </span>
+                      , then reload this page.
+                    </Callout>
+                  )}
+                  {les.video_info.summary && (
+                    <p className="text-[13px] text-ink2">
+                      {les.video_info.summary}
+                    </p>
+                  )}
+                </Section>
+              )}
+
+              {!!les.teach?.length && (
+                <Section
+                  icon={BookOpen}
+                  title={`${no()} · Learn`}
+                  hint="Read it through before the board or any question. Try each command as you meet it."
+                >
+                  {les.teach.map((t, ti) => (
+                    <div
+                      key={ti}
+                      className="space-y-2 border-t border-line pt-4 first:border-t-0 first:pt-0"
+                    >
+                      <h3 className="text-[14.5px] font-semibold">
+                        {ti + 1}. {t.title}
+                      </h3>
+                      <Markdown text={t.text} className="text-[14px]" />
+                      {t.file !== undefined && (
+                        <CodeBlock
+                          file={t.file}
+                          code={t.code}
+                          first={t.first_line}
+                          last={t.last_line}
+                          problem={t.problem}
+                        />
+                      )}
+                      {(t.cmd || t.see) && (
+                        <ol aria-label={`Try ${ti + 1}`} className="space-y-2">
+                          <StepItem
+                            s={{ text: "Try it.", cmd: t.cmd, see: t.see }}
+                            i={0}
+                            prefix={`teach ${ti + 1} `}
+                          />
+                        </ol>
+                      )}
+                    </div>
+                  ))}
+                </Section>
+              )}
+
+              {!!les.read?.length && (
+                <Section
+                  icon={Code2}
+                  title={`${no()} · Walk through the code`}
+                  hint="Every line of the lesson's program, a block at a time, with what each line does."
+                >
+                  {les.read.map((b, bi) => (
+                    <div
+                      key={bi}
+                      className="space-y-2 border-t border-line pt-3 first:border-t-0 first:pt-0"
+                    >
+                      <CodeBlock
+                        file={b.file}
+                        code={b.code}
+                        first={b.first_line}
+                        last={b.last_line}
+                        problem={b.problem}
+                      />
+                      {b.explain && (
+                        <Markdown text={b.explain} className="text-[14px]" />
+                      )}
+                    </div>
+                  ))}
+                </Section>
+              )}
+
               <Section
                 icon={Terminal}
                 title={`${no()} · Do it`}
@@ -354,93 +504,34 @@ export default function GuidedLesson({
                 </ol>
               </Section>
 
-              {!!les.read?.length && (
+              {les.make && (
                 <Section
-                  icon={Code2}
-                  title={`${no()} · Read the code`}
-                  hint="Every line of the lesson, a block at a time. Answer in your own words, save, then compare."
+                  icon={Hammer}
+                  title={`${no()} · Your task`}
+                  hint="Use what you just learned. Its own sitting is fine."
                 >
-                  {les.read.map((b, bi) => (
-                    <div
-                      key={bi}
-                      className="space-y-2 border-t border-line pt-3 first:border-t-0 first:pt-0"
-                    >
-                      <div className="font-mono text-[12px] text-ink2">
-                        {b.file}
-                        {b.first_line
-                          ? ` · lines ${b.first_line}–${b.last_line}`
-                          : ""}
-                      </div>
-                      {b.code != null ? (
-                        <pre className="overflow-x-auto rounded-lg border border-line bg-ink/[0.04] p-2.5 font-mono text-[12.5px] leading-relaxed">
-                          <code>
-                            {b.code.split("\n").map((line, li) => (
-                              <div key={li} className="flex">
-                                <span className="mr-3 w-7 shrink-0 select-none text-right text-muted">
-                                  {(b.first_line ?? 1) + li}
-                                </span>
-                                <span className="whitespace-pre">
-                                  {line || " "}
-                                </span>
-                              </div>
-                            ))}
-                          </code>
-                        </pre>
-                      ) : (
-                        <Callout tone="warn">
-                          This block could not be shown: {b.problem}
-                        </Callout>
-                      )}
-                      {(b.q ?? []).map((q) => {
-                        const k = readNo++;
-                        return (
-                          <div key={k} className="space-y-1">
-                            <label className="block space-y-1">
-                              <span className="text-[13.5px] font-medium">
-                                {k + 1}. {q}
-                              </span>
-                              <Textarea
-                                rows={2}
-                                aria-label={`Code answer ${k + 1}`}
-                                value={reads[k] ?? ""}
-                                onChange={(e) =>
-                                  setReads(
-                                    reads.map((a, j) =>
-                                      j === k ? e.target.value : a,
-                                    ),
-                                  )
-                                }
-                              />
-                            </label>
-                            {!!savedReads[k]?.trim() && readAs[k] && (
-                              <div className="rounded-lg border border-accent/30 bg-accent-soft/30 p-2.5 text-[13px]">
-                                <div className="mb-0.5 text-[11.5px] font-semibold uppercase tracking-wide text-accent">
-                                  Compare with
-                                </div>
-                                {readAs[k]}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  ))}
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => save.mutate("log")}
-                    loading={save.isPending && save.variables === "log"}
-                  >
-                    Save answers
-                  </Button>
+                  <p className="text-[14px] leading-relaxed">{les.make.text}</p>
+                  {les.make.skeleton && (
+                    <p className="text-[12.5px] text-ink2">
+                      Skeleton:{" "}
+                      <span className="font-mono">{les.make.skeleton}</span>
+                    </p>
+                  )}
+                  {!!les.make.steps?.length && (
+                    <ol aria-label="Make steps" className="space-y-5">
+                      {les.make.steps.map((s, i) => (
+                        <StepItem key={i} s={s} i={i} prefix="make " />
+                      ))}
+                    </ol>
+                  )}
                 </Section>
               )}
 
-              {!!checks.length && (
+              {(!!checks.length || !!readQs.length) && (
                 <Section
                   icon={ListChecks}
-                  title={`${no()} · Check`}
-                  hint="Answer in your own words and save. Then compare with the answer under each one."
+                  title={`${no()} · Check yourself`}
+                  hint="Now the questions. Answer in your own words and save, then compare with the answer under each."
                 >
                   {checks.map((q, i) => (
                     <div key={i} className="space-y-1">
@@ -471,6 +562,55 @@ export default function GuidedLesson({
                       )}
                     </div>
                   ))}
+                  {!!readQs.length && (
+                    <div className="space-y-3 border-t border-line pt-3">
+                      <div className="text-[13px] font-semibold text-ink2">
+                        About the code
+                      </div>
+                      {(les.read ?? []).map((b) =>
+                        (b.q ?? []).map((q, qi) => {
+                          const k = readNo++;
+                          return (
+                            <div key={k} className="space-y-1">
+                              {qi === 0 && (
+                                <div className="font-mono text-[11.5px] text-muted">
+                                  {b.file}
+                                  {b.first_line
+                                    ? ` · lines ${b.first_line}–${b.last_line}`
+                                    : ""}
+                                </div>
+                              )}
+                              <label className="block space-y-1">
+                                <span className="text-[13.5px] font-medium">
+                                  {k + 1}. {q}
+                                </span>
+                                <Textarea
+                                  rows={2}
+                                  aria-label={`Code answer ${k + 1}`}
+                                  value={reads[k] ?? ""}
+                                  onChange={(e) =>
+                                    setReads(
+                                      reads.map((a, j) =>
+                                        j === k ? e.target.value : a,
+                                      ),
+                                    )
+                                  }
+                                />
+                              </label>
+                              {!!savedReads[k]?.trim() && readAs[k] && (
+                                <div className="rounded-lg border border-accent/30 bg-accent-soft/30 p-2.5 text-[13px]">
+                                  <div className="mb-0.5 text-[11.5px] font-semibold uppercase tracking-wide text-accent">
+                                    Compare with
+                                  </div>
+                                  {readAs[k]}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }),
+                      )}
+                    </div>
+                  )}
                   <Button
                     variant="secondary"
                     size="sm"
@@ -479,29 +619,6 @@ export default function GuidedLesson({
                   >
                     Save answers
                   </Button>
-                </Section>
-              )}
-
-              {les.make && (
-                <Section
-                  icon={Hammer}
-                  title={`${no()} · Write it yourself`}
-                  hint="Rebuild the lesson's file, run it like the original, then compare. Its own session is fine."
-                >
-                  <p className="text-[14px] leading-relaxed">{les.make.text}</p>
-                  {les.make.skeleton && (
-                    <p className="text-[12.5px] text-ink2">
-                      Skeleton:{" "}
-                      <span className="font-mono">{les.make.skeleton}</span>
-                    </p>
-                  )}
-                  {!!les.make.steps?.length && (
-                    <ol aria-label="Make steps" className="space-y-5">
-                      {les.make.steps.map((s, i) => (
-                        <StepItem key={i} s={s} i={i} prefix="make " />
-                      ))}
-                    </ol>
-                  )}
                 </Section>
               )}
 
@@ -548,12 +665,12 @@ export default function GuidedLesson({
                 Mark as not finished
               </Button>
             )}
-            {les.status === "done" && les.n < count && (
+            {les.status === "done" && next !== null && (
               <Button
                 variant="outline"
-                onClick={() => nav(lessonHref(track.id, les.n + 1))}
+                onClick={() => nav(lessonHref(track.id, next))}
               >
-                Next: Lesson {les.n + 1} <ArrowRight className="h-4 w-4" />
+                Next: Lesson {next} <ArrowRight className="h-4 w-4" />
               </Button>
             )}
             <span className="text-[12px] text-muted">
